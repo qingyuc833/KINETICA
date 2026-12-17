@@ -1,0 +1,77 @@
+{
+  "version": "kinetica/2",
+  "title": "H5",
+  "clock": {
+    "units": "mm,s",
+    "axes": "x-right,y-up",
+    "hz": 240,
+    "seconds": 16,
+    "model": "planar-graph/1",
+    "start": 0
+  },
+  "parts": [
+    {
+      "id": "A",
+      "kind": "fixed",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "kind": "motor",
+      "at": "A",
+      "r": 32.5,
+      "turns": 5,
+      "phase": 17.761691649055518,
+      "id": "M1",
+      "teeth": 32
+    },
+    {
+      "kind": "motor",
+      "at": "M1",
+      "r": 32.5,
+      "turns": -5,
+      "phase": -17.761691649055518,
+      "id": "M2",
+      "teeth": 32
+    },
+    {
+      "kind": "motor",
+      "at": "M2",
+      "r": 23.5,
+      "turns": 2,
+      "phase": -9.740282517223996,
+      "id": "M3",
+      "teeth": 32
+    },
+    {
+      "kind": "motor",
+      "at": "M3",
+      "r": 23.5,
+      "turns": -2,
+      "phase": 189.74028251722402,
+      "id": "M4",
+      "teeth": 32
+    }
+  ],
+  "pens": [
+    {
+      "id": "P1",
+      "kind": "pen",
+      "on": "M4",
+      "arm": 0,
+      "along": 1,
+      "offset": 0,
+      "color": 0,
+      "voice": "glass",
+      "level": 0.85
+    }
+  ],
+  "settings": {
+    "style": "silk",
+    "spread": 0.62,
+    "density": 0.7,
+    "tone": 0.48,
+    "transpose": 0,
+    "meet": true
+  }
+}

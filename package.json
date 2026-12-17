@@ -1,0 +1,28 @@
+{
+  "name": "kinetica",
+  "version": "0.8.2",
+  "private": true,
+  "license": "MIT",
+  "description": "Explore pendulums, build drawing machines and hear their motion in the browser.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && node tools/build.cjs",
+    "test": "node tools/physics-v08.cjs && node tools/sound-v08.cjs && node tools/resonance.cjs && node tools/dynamics-v07.cjs && node tools/science-v07.cjs && node tools/intervention-v06.cjs",
+    "ui": "node tools/browser-v08.cjs && node tools/browser-v07.cjs && node tools/growth-v07.cjs && node tools/library-v07.cjs && node tools/integration.cjs && node tools/public.cjs",
+    "preview": "node tools/preview.cjs",
+    "format": "prettier --write src tools cli.cjs workshop-cli.cjs",
+    "test:p0": "node tools/motion-test.cjs && node tools/audio-test.cjs && node tools/regression.cjs && node tools/cli-test.cjs && node tools/inverse-test.cjs"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.27.0",
+    "playwright": "1.62.1",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3"
+  }
+}

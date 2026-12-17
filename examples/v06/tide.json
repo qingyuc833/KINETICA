@@ -1,0 +1,94 @@
+{
+  "version": "kinetica/2",
+  "title": "对潮",
+  "clock": {
+    "units": "mm,s",
+    "axes": "x-right,y-up",
+    "hz": 240,
+    "seconds": 16,
+    "model": "planar-graph/1",
+    "start": 0
+  },
+  "parts": [
+    {
+      "id": "A",
+      "kind": "fixed",
+      "x": -76,
+      "y": 0
+    },
+    {
+      "id": "B",
+      "kind": "fixed",
+      "x": 76,
+      "y": 0
+    },
+    {
+      "id": "C",
+      "kind": "motor",
+      "at": "A",
+      "r": 42,
+      "turns": 5,
+      "phase": 0,
+      "teeth": 38
+    },
+    {
+      "id": "D",
+      "kind": "motor",
+      "at": "B",
+      "r": 54,
+      "turns": -3,
+      "phase": 120,
+      "teeth": 44
+    },
+    {
+      "id": "E",
+      "kind": "joint",
+      "a": "C",
+      "b": "D",
+      "ra": 145,
+      "rb": 137,
+      "side": 1
+    },
+    {
+      "id": "F",
+      "kind": "joint",
+      "a": "C",
+      "b": "D",
+      "ra": 145,
+      "rb": 137,
+      "side": -1
+    }
+  ],
+  "pens": [
+    {
+      "id": "P1",
+      "kind": "pen",
+      "on": "E",
+      "arm": 0,
+      "along": 0.76,
+      "offset": 12,
+      "color": 3,
+      "voice": "glass",
+      "level": 0.85
+    },
+    {
+      "id": "P2",
+      "kind": "pen",
+      "on": "F",
+      "arm": 1,
+      "along": 0.78,
+      "offset": -12,
+      "color": 1,
+      "voice": "wood",
+      "level": 0.85
+    }
+  ],
+  "settings": {
+    "style": "aurora",
+    "spread": 0.62,
+    "density": 0.7,
+    "tone": 0.48,
+    "transpose": 0,
+    "meet": true
+  }
+}

@@ -1,0 +1,211 @@
+.ks-language {
+  color: var(--pine);
+  font-weight: 600;
+}
+.ks-sound[data-audio-state='waiting'] {
+  color: #ffd592;
+}
+:lang(en) .rn-title h1 {
+  letter-spacing: 0.2px;
+}
+:lang(en) .rn-select button {
+  letter-spacing: 0.2px;
+}
+:lang(en) .rn-title small {
+  letter-spacing: 0.55px;
+  font-size: 11px;
+}
+:lang(en) .rn-title em {
+  display: none;
+}
+:lang(en) .rn-sub {
+  letter-spacing: 0;
+}
+:lang(en) .rn-steps button {
+  font-size: 12px;
+}
+:lang(en) .rn-dialog p {
+  line-height: 1.55;
+}
+html[lang='en'] .rn-overline > span {
+  gap: clamp(12px, 1.6vw, 28px);
+}
+html[lang='en'] .ks-doc .gallery svg:last-child {
+  display: none;
+}
+@media (min-width: 801px) and (max-width: 1200px) {
+  .ks-work .ks-local svg,
+  .ks-work .ks-language svg,
+  .ks-work .ks-doc .gallery svg {
+    display: none;
+  }
+  .ks-work .ks-tabs button {
+    font-size: 13px;
+    letter-spacing: 0.2px;
+  }
+  .ks-work .ks-files button.primary svg {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 980px) {
+  .ks-work {
+    gap: 7px;
+    padding-inline: 9px;
+  }
+  .ks-work .ks-brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .ks-work .ks-brand svg {
+    width: 32px;
+  }
+  .ks-work .ks-doc .workname svg {
+    display: none;
+  }
+  .ks-work .ks-doc,
+  .ks-work .ks-files {
+    padding-left: 5px;
+  }
+  .ks-work .ks-local {
+    margin-right: 2px;
+  }
+  .ks-work .ks-undo button {
+    padding: 0 3px;
+  }
+  .ks-work .ks-files .primary {
+    padding-inline: 7px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1140px) {
+  footer .ks-sound span {
+    display: none;
+  }
+  footer {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  html[lang='en'] .stageTop button {
+    padding-inline: 6px;
+  }
+  html[lang='en'] .rn-transport {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 800px) {
+  .ks-guide,
+  .ks-language svg {
+    display: none;
+  }
+  .ks-work .ks-local svg {
+    display: none;
+  }
+  .ks-files {
+    gap: 2px;
+  }
+  .ks-work .ks-doc .workname {
+    max-width: min(100%, calc(100vw - 190px));
+  }
+  html[lang='en'] .ks-doc .workname {
+    max-width: calc(100vw - 213px);
+  }
+  .rn-transport .ks-sound span {
+    display: none;
+  }
+}
+@media (max-width: 660px) {
+  html[lang='en'] .rn-overline > span {
+    gap: 2px;
+  }
+  html[lang='en'] .rn-select button {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  html[lang='en'] .rn-mode button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .rn-sub {
+    text-align: center;
+    line-height: 1.25;
+  }
+}
+@media (max-width: 440px) {
+  .ks-bar .ks-actions button {
+    padding-inline: 5px;
+  }
+  .ks-actions .ks-files button.primary {
+    padding-inline: 10px;
+  }
+  .ks-files button[title] svg {
+    display: none;
+  }
+  .ks-files button[title]:nth-child(2) svg {
+    display: block;
+  }
+  .ks-actions .ks-files {
+    padding-left: 3px;
+  }
+  .ks-actions .ks-files:before {
+    display: none;
+  }
+  .ks-bar .ks-language {
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .ks-work .ks-doc {
+    gap: 2px;
+  }
+  html[lang='en'] .rn-overline > span span {
+    font-size: 10px;
+  }
+  html[lang='en'] .rn-overline strong {
+    margin-left: 1px;
+  }
+  html[lang='en'] .rn-title h1 {
+    font-size: 26px;
+  }
+}
+@media (max-width: 369px) {
+  html[lang='en'] .ks-actions button {
+    font-size: 12px;
+  }
+  .ks-tabs button {
+    letter-spacing: 0;
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .ks-brand small {
+    display: none;
+  }
+  .ks-local .rn-abx svg {
+    display: none;
+  }
+  html[lang='en'] .ks-actions .ks-files button.primary {
+    padding-inline: 6px;
+  }
+  html[lang='en'] .rn-shelf {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+  html[lang='en'] .rn-select button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  html[lang='en'] .rn-transport {
+    padding-inline: 5px;
+    gap: 2px;
+  }
+  html[lang='en'] .rn-id {
+    font-size: 10px;
+  }
+  html[lang='en'] .rn-sub {
+    font-size: 10px;
+  }
+  html[lang='en'] .stageTop .modes button {
+    padding-inline: 4px;
+  }
+  html[lang='en'] .rn-overline strong {
+    font-size: 10.5px;
+  }
+}

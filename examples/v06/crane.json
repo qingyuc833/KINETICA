@@ -1,0 +1,104 @@
+{
+  "version": "kinetica/2",
+  "title": "鹤影",
+  "clock": {
+    "units": "mm,s",
+    "axes": "x-right,y-up",
+    "hz": 240,
+    "seconds": 16,
+    "model": "planar-graph/1",
+    "start": 0
+  },
+  "parts": [
+    {
+      "id": "A",
+      "kind": "fixed",
+      "x": -70,
+      "y": -55
+    },
+    {
+      "id": "B",
+      "kind": "fixed",
+      "x": 60,
+      "y": -47
+    },
+    {
+      "id": "C",
+      "kind": "motor",
+      "at": "A",
+      "r": 38,
+      "turns": 3,
+      "phase": 23,
+      "teeth": 36
+    },
+    {
+      "id": "D",
+      "kind": "joint",
+      "a": "C",
+      "b": "B",
+      "ra": 135,
+      "rb": 97,
+      "side": 1
+    },
+    {
+      "id": "E",
+      "kind": "socket",
+      "on": "D",
+      "arm": 0,
+      "along": 0.31,
+      "offset": 40
+    },
+    {
+      "id": "F",
+      "kind": "motor",
+      "at": "E",
+      "r": 33,
+      "turns": -5,
+      "phase": 60,
+      "teeth": 26
+    }
+  ],
+  "pens": [
+    {
+      "id": "P1",
+      "kind": "pen",
+      "on": "F",
+      "arm": 0,
+      "along": 1,
+      "offset": 0,
+      "color": 0,
+      "voice": "glass",
+      "level": 0.85
+    },
+    {
+      "id": "P2",
+      "kind": "pen",
+      "on": "D",
+      "arm": 0,
+      "along": 0.76,
+      "offset": 65,
+      "color": 1,
+      "voice": "wood",
+      "level": 0.85
+    },
+    {
+      "id": "P3",
+      "kind": "pen",
+      "on": "F",
+      "arm": 0,
+      "along": 0.6,
+      "offset": 47,
+      "color": 2,
+      "voice": "reed",
+      "level": 0.85
+    }
+  ],
+  "settings": {
+    "style": "ink",
+    "spread": 0.75,
+    "density": 0.7,
+    "tone": 0.48,
+    "transpose": 0,
+    "meet": true
+  }
+}

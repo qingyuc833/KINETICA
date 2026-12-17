@@ -1,0 +1,120 @@
+.rn-dialog.rn-blind {
+  width: min(470px, 94vw);
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+}
+.rn-blind small {
+  color: #526f66;
+  font-size: 12px;
+}
+.rn-blind .rn-line small {
+  color: var(--emerald);
+  letter-spacing: 0.8px;
+  font: 13px var(--mono);
+}
+.rn-blind .rn-line button {
+  margin-right: -7px;
+}
+.rn-blind h2 {
+  font-size: 23px;
+  letter-spacing: 0.7px;
+}
+.rn-blind .abx-deck,
+.rn-blind .abx-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.rn-blind .abx-deck {
+  padding: 17px 15px 12px;
+  background: #0c2634;
+  border-radius: 12px;
+  color: #dbeff3;
+}
+.abx-deck button {
+  color: inherit;
+  padding: 14px 0;
+  gap: 3px;
+  border: 1px solid #48606b;
+}
+.abx-deck button:hover:not(:disabled),
+.abx-deck button[aria-pressed='true'] {
+  background: #1e4650;
+  color: var(--mint);
+  border-color: #528784;
+}
+.abx-deck button:focus-visible {
+  outline-color: var(--orange);
+}
+.abx-deck strong {
+  font: 23px var(--mono);
+}
+.abx-deck i,
+.abx-deck i svg {
+  width: 14px;
+  height: 14px;
+  color: var(--mint);
+}
+.abx-progress {
+  grid-column: 1/-1;
+  border-radius: 3px;
+  margin-top: 8px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--mint) var(--progress, 0%), #38545e 0);
+}
+.abx-deck span {
+  grid-column: 1/-1;
+  text-align: center;
+  color: #b3c9d1;
+  font-size: 12px;
+}
+.abx-choices button {
+  border: 1px solid #c6d2ca;
+  min-height: 42px;
+  padding: 8px 4px;
+}
+.abx-choices button[aria-pressed='true'] {
+  background: #ddede6;
+  border-color: var(--emerald);
+  color: var(--emerald);
+  font-weight: 600;
+}
+.rn-blind .abx-foot,
+.abx-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid #dadfd6;
+}
+.rn-blind .abx-list > div {
+  font-size: 13px;
+  padding: 9px 0;
+}
+.abx-list > div span:first-child {
+  width: 42%;
+}
+.abx-list > div span:nth-child(2) {
+  font: 14px var(--mono);
+}
+.abx-list b {
+  text-align: right;
+  width: 24%;
+  color: var(--emerald);
+}
+.abx-foot button.rn-primary:disabled {
+  background: var(--emerald);
+}
+@media (max-width: 460px) {
+  .rn-dialog.rn-blind > div {
+    padding: 12px 16px 18px;
+  }
+  .rn-blind .abx-deck {
+    padding: 12px;
+  }
+  .rn-blind .abx-foot button {
+    padding: 10px 9px;
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,408 @@
+:root {
+  --panel-width: clamp(334px, 25vw, 400px);
+  --bar-height: 68px;
+}
+.ks-bar {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: clamp(20px, 2vw, 36px);
+  min-height: var(--bar-height);
+  flex: none;
+  color: var(--ink);
+  background: #f8f8f2;
+  border-bottom: 1px solid var(--border);
+  letter-spacing: 0;
+}
+.rn-bar {
+  grid-area: top;
+}
+.ks-brand,
+.ks-tabs,
+.ks-actions,
+.ks-files,
+.ks-doc,
+.ks-undo,
+.ks-local {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ks-brand {
+  font:
+    700 19px/1 'Segoe UI',
+    sans-serif;
+  color: #103d3d;
+  letter-spacing: 2.7px;
+  gap: 9px;
+  white-space: nowrap;
+}
+.ks-brand svg {
+  color: var(--pine);
+  width: 37px;
+}
+.ks-brand small {
+  font: 12px var(--mono);
+  color: #5a786f;
+  letter-spacing: 0;
+  margin-left: -4px;
+}
+.ks-bar button {
+  padding: 0 9px;
+  height: 38px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ks-bar .primary {
+  padding: 0 17px;
+  font-weight: 600;
+}
+.ks-tabs {
+  align-self: stretch;
+  gap: 14px;
+}
+.ks-tabs button {
+  height: 100%;
+  min-height: calc(var(--bar-height) - 1px);
+  position: relative;
+  border-radius: 0;
+  color: #526a67;
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: 0.7px;
+}
+.ks-tabs button[aria-current] {
+  color: #105c54;
+  font-weight: 700;
+  cursor: default;
+  background: transparent;
+}
+.ks-tabs button[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 4px -1px;
+  height: 3px;
+  background: var(--pine);
+}
+.ks-actions {
+  margin-left: auto;
+}
+.ks-local {
+  margin-right: 8px;
+}
+.ks-files,
+.ks-doc {
+  position: relative;
+  padding-left: 14px;
+}
+.ks-files:before,
+.ks-doc:before {
+  content: '';
+  background: #d7ddd4;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 0;
+  height: 24px;
+}
+.ks-doc {
+  flex: 1;
+  min-width: 0;
+  padding-left: 22px;
+}
+.ks-doc .gallery {
+  border: 1px solid #ced7cf;
+  background: #fdfdf8;
+}
+.ks-doc .gallery:hover {
+  background: #e9eee6;
+}
+.ks-doc .gallery svg:last-child,
+.ks-doc .workname svg {
+  width: 15px;
+  color: #55736e;
+}
+.ks-doc .workname {
+  min-width: 0;
+  font-weight: 600;
+}
+.ks-doc .workname span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ks-undo {
+  margin-left: auto;
+  gap: 1px;
+}
+.ks-sound {
+  color: #c4d7dd;
+  font-size: 13px;
+}
+.ks-sound[aria-pressed='true'] {
+  color: #58efd7;
+}
+.rn-transport .rn-play span,
+footer .run span {
+  display: none;
+}
+@media (min-width: 801px) {
+  .rn-transport .rn-play,
+  .rn-transport .rn-play:hover:not(:disabled),
+  footer .run,
+  footer .run:hover {
+    width: 88px;
+    height: 40px;
+    border-radius: 24px;
+    font-weight: 650;
+  }
+  .rn-transport .rn-play span,
+  footer .run span {
+    display: inline;
+  }
+  .rn-transport,
+  footer {
+    padding-inline: 20px;
+    gap: 8px;
+  }
+  .clock b,
+  .rn-clock strong {
+    font-size: 17px;
+    color: #eaf5f2;
+  }
+}
+.timeline:focus-visible {
+  outline: 2px solid #58efd7;
+  outline-offset: 3px;
+}
+@media (max-height: 810px) {
+  :root {
+    --bar-height: 56px;
+  }
+}
+@media (max-width: 1510px) {
+  .ks-bar {
+    gap: 16px;
+    padding-inline: 16px;
+  }
+  .ks-tabs {
+    gap: 6px;
+  }
+  .ks-bar button {
+    padding-inline: 7px;
+  }
+  .ks-doc {
+    padding-left: 15px;
+  }
+  .ks-brand {
+    font-size: 17px;
+    letter-spacing: 2px;
+    gap: 7px;
+  }
+  .ks-brand svg {
+    width: 33px;
+  }
+  .ks-guide {
+    display: none;
+  }
+}
+@media (max-width: 1320px) {
+  .ks-bar {
+    gap: 12px;
+    padding-inline: 12px;
+  }
+  .ks-bar button {
+    gap: 5px;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .ks-tabs button {
+    font-size: 14px;
+  }
+  .ks-bar .primary {
+    padding-inline: 10px;
+  }
+  .ks-actions,
+  .ks-local,
+  .ks-files,
+  .ks-doc {
+    gap: 2px;
+  }
+  .ks-doc,
+  .ks-files {
+    padding-left: 8px;
+  }
+  .ks-local {
+    margin-right: 5px;
+  }
+  .ks-tabs svg,
+  .ks-brand small,
+  .ks-doc .gallery svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 1120px) and (min-width: 801px) {
+  .ks-brand {
+    font-size: 15px;
+    letter-spacing: 1.5px;
+  }
+  .ks-tabs {
+    gap: 2px;
+  }
+  .ks-doc .gallery svg,
+  .ks-local button:not(.rn-abx) svg,
+  .ks-files button:not(:nth-child(2)) svg {
+    display: none;
+  }
+  .ks-doc .gallery {
+    padding: 0 8px;
+  }
+  .ks-undo button {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 800px) {
+  .ks-bar {
+    display: grid;
+    grid-template: 'brand tabs' 48px 'actions actions' auto / auto 1fr;
+    row-gap: 0;
+    padding: 0 12px;
+  }
+  .ks-work {
+    grid-template: 'brand tabs' 48px 'doc actions' auto / 1fr auto;
+  }
+  .ks-brand {
+    grid-area: brand;
+    width: max-content;
+    font-size: 16px;
+  }
+  .ks-tabs {
+    grid-area: tabs;
+    justify-self: end;
+    gap: 8px;
+  }
+  .ks-tabs button {
+    min-height: 0;
+    height: 100%;
+    padding: 0 7px;
+  }
+  .ks-actions {
+    grid-area: actions;
+    margin: 0;
+    justify-content: space-between;
+  }
+  .ks-doc {
+    grid-area: doc;
+    padding: 0;
+  }
+  .ks-doc:before {
+    display: none;
+  }
+  .ks-doc,
+  .ks-actions {
+    padding-block: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .ks-files {
+    gap: 6px;
+  }
+  .ks-bar button:not([data-go]) {
+    height: 34px;
+  }
+  .ks-bar .primary {
+    padding-inline: 12px;
+  }
+  .ks-doc .workname {
+    max-width: min(18vw, 140px);
+  }
+  .ks-undo button {
+    padding-inline: 5px;
+  }
+  .ks-guide,
+  .ks-brand small {
+    display: inline;
+  }
+}
+@media (max-width: 720px) {
+  .ks-work {
+    grid-template: 'brand tabs' 48px 'actions actions' auto 'doc doc' auto / auto 1fr;
+  }
+  .ks-doc .workname {
+    max-width: calc(100% - 149px);
+  }
+  .ks-doc {
+    gap: 6px;
+  }
+  .ks-doc .gallery svg:last-child {
+    display: block;
+  }
+  .ks-doc .gallery {
+    border: 0;
+    background: transparent;
+  }
+}
+@media (max-width: 610px) {
+  .ks-bar {
+    gap: 0 6px;
+    padding-inline: 9px;
+  }
+  .ks-tabs {
+    gap: 4px;
+  }
+  .ks-tabs button {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+  .ks-doc,
+  .ks-actions {
+    padding-block: 4px;
+  }
+  .ks-files {
+    gap: 2px;
+  }
+  .ks-sound span,
+  .ks-work .ks-guide {
+    display: none;
+  }
+}
+@media (max-width: 399px) {
+  .ks-brand {
+    font-size: 14px;
+    letter-spacing: 1.4px;
+    gap: 5px;
+  }
+  .ks-brand svg {
+    width: 27px;
+  }
+  .ks-brand small {
+    font-size: 10px;
+    margin-left: 0;
+  }
+  .ks-work .ks-local svg {
+    display: none;
+  }
+  .ks-files:before {
+    display: none;
+  }
+  .ks-local {
+    margin-right: 1px;
+  }
+  .ks-files {
+    padding: 0;
+  }
+}
+@media (max-width: 354px) {
+  .ks-brand small,
+  .ks-bar .primary svg {
+    display: none;
+  }
+  .ks-bar {
+    padding-inline: 6px;
+  }
+  .ks-bar .primary {
+    padding-inline: 10px;
+  }
+  .rn-clock {
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "version": "kinetica/1",
+  "clock": {
+    "model": "ideal-planar/1",
+    "units": "mm,s",
+    "axes": "x-right,y-up",
+    "duration": 16,
+    "hz": 240,
+    "t0": 0
+  },
+  "motion": {
+    "kind": "inside",
+    "fixed": 96,
+    "wheel": 30,
+    "reach": 0.82,
+    "phase": 0
+  },
+  "art": {
+    "palette": "lagoon",
+    "width": 0.56,
+    "twist": 0.9,
+    "ink": 0.58
+  },
+  "music": {
+    "method": "phrase",
+    "transpose": 0,
+    "tone": 0.56
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "version": "kinetica/2",
+  "title": "浮桥",
+  "clock": {
+    "units": "mm,s",
+    "axes": "x-right,y-up",
+    "hz": 240,
+    "seconds": 16,
+    "model": "planar-graph/1",
+    "start": 0
+  },
+  "parts": [
+    {
+      "kind": "fixed",
+      "id": "O",
+      "x": 10,
+      "y": -30
+    },
+    {
+      "kind": "motor",
+      "id": "A",
+      "at": "O",
+      "turns": 2,
+      "r": 39,
+      "phase": 19,
+      "teeth": 32
+    },
+    {
+      "kind": "motor",
+      "id": "B",
+      "at": "A",
+      "turns": -7,
+      "r": 18,
+      "phase": 10,
+      "teeth": 36
+    },
+    {
+      "kind": "gear",
+      "id": "C",
+      "drive": "B",
+      "teeth": 28,
+      "r": 8,
+      "azimuth": -30,
+      "phase": 30
+    },
+    {
+      "kind": "joint",
+      "id": "U",
+      "a": "B",
+      "b": "C",
+      "ra": 58,
+      "rb": 54,
+      "side": 1
+    },
+    {
+      "kind": "joint",
+      "id": "V",
+      "a": "B",
+      "b": "C",
+      "ra": 58,
+      "rb": 54,
+      "side": -1
+    },
+    {
+      "kind": "rail",
+      "id": "W",
+      "a": "U",
+      "x": 13,
+      "y": -42,
+      "angle": 27,
+      "length": 175,
+      "side": -1
+    },
+    {
+      "kind": "socket",
+      "id": "G",
+      "on": "V",
+      "arm": 1,
+      "along": 0.55,
+      "offset": 38
+    },
+    {
+      "kind": "motor",
+      "id": "H",
+      "at": "G",
+      "turns": 11,
+      "r": 20,
+      "phase": 33,
+      "teeth": 42
+    }
+  ],
+  "pens": [
+    {
+      "id": "Ink",
+      "kind": "pen",
+      "on": "H",
+      "arm": 0,
+      "along": 1,
+      "offset": 0,
+      "color": 0,
+      "voice": "glass",
+      "level": 0.85
+    },
+    {
+      "id": "Leaf",
+      "kind": "pen",
+      "on": "W",
+      "arm": 0,
+      "along": 0.7,
+      "offset": 15,
+      "color": 1,
+      "voice": "wood",
+      "level": 0.85
+    },
+    {
+      "id": "Wind",
+      "kind": "pen",
+      "on": "U",
+      "arm": 1,
+      "along": 0.75,
+      "offset": 17,
+      "color": 2,
+      "voice": "reed",
+      "level": 0.85
+    }
+  ],
+  "settings": {
+    "style": "silk",
+    "spread": 0.62,
+    "density": 0.7,
+    "tone": 0.48,
+    "transpose": 0,
+    "meet": true
+  }
+}

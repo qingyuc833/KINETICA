@@ -1,0 +1,15 @@
+node_modules/
+*.log
+.DS_Store
+.env
+.env.*
+*.zip
+Thumbs.db
+/.verify/
+/output/
+/evidence/
+/core.cjs
+/*-core.cjs
+/index.html
+/workshop.html
+/.nojekyll

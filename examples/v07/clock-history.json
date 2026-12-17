@@ -1,0 +1,346 @@
+{
+  "version": "kinetica/history/1",
+  "initial": {
+    "version": "kinetica/3",
+    "title": "夜航星环",
+    "clock": {
+      "units": "mm,s",
+      "axes": "x-right,y-up",
+      "hz": 240,
+      "seconds": 16,
+      "model": "planar-graph/1",
+      "start": 0
+    },
+    "parts": [
+      {
+        "kind": "fixed",
+        "id": "A",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "kind": "motor",
+        "id": "B",
+        "at": "A",
+        "r": 77,
+        "turns": 4,
+        "phase": 90,
+        "teeth": 42
+      },
+      {
+        "kind": "pendulum",
+        "id": "C",
+        "at": "B",
+        "length": 69,
+        "angle": 14,
+        "velocity": 80,
+        "gravity": 9.81,
+        "damping": 0.11
+      },
+      {
+        "kind": "motor",
+        "id": "D",
+        "at": "C",
+        "r": 37,
+        "turns": -7,
+        "phase": 54,
+        "teeth": 28
+      }
+    ],
+    "pens": [
+      {
+        "id": "P1",
+        "kind": "pen",
+        "on": "D",
+        "arm": 0,
+        "along": 1,
+        "offset": 0,
+        "color": 2,
+        "voice": "reed",
+        "level": 0.85
+      },
+      {
+        "id": "P2",
+        "kind": "pen",
+        "on": "C",
+        "arm": 0,
+        "along": 0.82,
+        "offset": 13,
+        "color": 1,
+        "voice": "wood",
+        "level": 0.85
+      }
+    ],
+    "settings": {
+      "style": "aurora",
+      "spread": 0.65,
+      "density": 0.55,
+      "tone": 0.48,
+      "transpose": 0,
+      "meet": true
+    }
+  },
+  "actions": [
+    {
+      "op": "set",
+      "id": "C",
+      "patch": {
+        "damping": 0.86
+      }
+    },
+    {
+      "op": "load",
+      "scene": {
+        "version": "kinetica/3",
+        "title": "夜航星环",
+        "clock": {
+          "units": "mm,s",
+          "axes": "x-right,y-up",
+          "hz": 240,
+          "seconds": 16,
+          "model": "planar-graph/1",
+          "start": 0
+        },
+        "parts": [
+          {
+            "kind": "fixed",
+            "id": "A",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "kind": "motor",
+            "id": "B",
+            "at": "A",
+            "r": 77,
+            "turns": 4,
+            "phase": 90,
+            "teeth": 42
+          },
+          {
+            "kind": "pendulum",
+            "id": "C",
+            "at": "B",
+            "length": 69,
+            "angle": 14,
+            "velocity": 80,
+            "gravity": 9.81,
+            "damping": 0.11
+          },
+          {
+            "kind": "motor",
+            "id": "D",
+            "at": "C",
+            "r": 37,
+            "turns": -7,
+            "phase": 54,
+            "teeth": 28
+          }
+        ],
+        "pens": [
+          {
+            "id": "P1",
+            "kind": "pen",
+            "on": "D",
+            "arm": 0,
+            "along": 1,
+            "offset": 0,
+            "color": 2,
+            "voice": "reed",
+            "level": 0.85
+          },
+          {
+            "id": "P2",
+            "kind": "pen",
+            "on": "C",
+            "arm": 0,
+            "along": 0.82,
+            "offset": 13,
+            "color": 1,
+            "voice": "wood",
+            "level": 0.85
+          }
+        ],
+        "settings": {
+          "style": "aurora",
+          "spread": 0.65,
+          "density": 0.55,
+          "tone": 0.48,
+          "transpose": 0,
+          "meet": true
+        }
+      }
+    },
+    {
+      "op": "set",
+      "id": "C",
+      "patch": {
+        "damping": 0
+      }
+    },
+    {
+      "op": "load",
+      "scene": {
+        "version": "kinetica/3",
+        "title": "夜航星环",
+        "clock": {
+          "units": "mm,s",
+          "axes": "x-right,y-up",
+          "hz": 240,
+          "seconds": 16,
+          "model": "planar-graph/1",
+          "start": 0
+        },
+        "parts": [
+          {
+            "kind": "fixed",
+            "id": "A",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "kind": "motor",
+            "id": "B",
+            "at": "A",
+            "r": 77,
+            "turns": 4,
+            "phase": 90,
+            "teeth": 42
+          },
+          {
+            "kind": "pendulum",
+            "id": "C",
+            "at": "B",
+            "length": 69,
+            "angle": 14,
+            "velocity": 80,
+            "gravity": 9.81,
+            "damping": 0.11
+          },
+          {
+            "kind": "motor",
+            "id": "D",
+            "at": "C",
+            "r": 37,
+            "turns": -7,
+            "phase": 54,
+            "teeth": 28
+          }
+        ],
+        "pens": [
+          {
+            "id": "P1",
+            "kind": "pen",
+            "on": "D",
+            "arm": 0,
+            "along": 1,
+            "offset": 0,
+            "color": 2,
+            "voice": "reed",
+            "level": 0.85
+          },
+          {
+            "id": "P2",
+            "kind": "pen",
+            "on": "C",
+            "arm": 0,
+            "along": 0.82,
+            "offset": 13,
+            "color": 1,
+            "voice": "wood",
+            "level": 0.85
+          }
+        ],
+        "settings": {
+          "style": "aurora",
+          "spread": 0.65,
+          "density": 0.55,
+          "tone": 0.48,
+          "transpose": 0,
+          "meet": true
+        }
+      }
+    },
+    {
+      "op": "load",
+      "scene": {
+        "version": "kinetica/2",
+        "title": "未命名作品",
+        "clock": {
+          "units": "mm,s",
+          "axes": "x-right,y-up",
+          "hz": 240,
+          "seconds": 16,
+          "model": "planar-graph/1",
+          "start": 0
+        },
+        "parts": [],
+        "pens": [],
+        "settings": {
+          "style": "silk",
+          "spread": 0.62,
+          "density": 0.7,
+          "tone": 0.48,
+          "transpose": 0,
+          "meet": true
+        }
+      }
+    },
+    {
+      "op": "add",
+      "item": {
+        "kind": "fixed",
+        "x": -70,
+        "y": 45,
+        "id": "N1"
+      }
+    },
+    {
+      "op": "add",
+      "item": {
+        "id": "N2",
+        "kind": "spring",
+        "at": "N1",
+        "rest": 80,
+        "extension": 20,
+        "angle": 0,
+        "velocity": 0,
+        "mass": 0.2,
+        "stiffness": 30,
+        "damping": 0.035,
+        "gravity": 0
+      }
+    },
+    {
+      "op": "add",
+      "item": {
+        "id": "N3",
+        "kind": "pendulum",
+        "at": "N2",
+        "length": 98.995,
+        "angle": 45,
+        "velocity": 0,
+        "damping": 0.085,
+        "gravity": 9.81
+      }
+    },
+    {
+      "op": "add",
+      "item": {
+        "id": "P1",
+        "kind": "pen",
+        "on": "N3",
+        "arm": 0,
+        "along": 1,
+        "offset": 0,
+        "color": 0,
+        "voice": "glass",
+        "level": 0.85
+      }
+    },
+    {
+      "op": "title",
+      "title": "水钟"
+    }
+  ]
+}

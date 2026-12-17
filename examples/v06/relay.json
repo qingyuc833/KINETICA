@@ -1,0 +1,100 @@
+{
+  "version": "kinetica/2",
+  "title": "行星协奏",
+  "clock": {
+    "units": "mm,s",
+    "axes": "x-right,y-up",
+    "hz": 240,
+    "seconds": 16,
+    "model": "planar-graph/1",
+    "start": 0
+  },
+  "parts": [
+    {
+      "id": "A",
+      "kind": "fixed",
+      "x": -64,
+      "y": -32
+    },
+    {
+      "id": "B",
+      "kind": "motor",
+      "at": "A",
+      "r": 42,
+      "turns": 4,
+      "phase": 36,
+      "teeth": 60
+    },
+    {
+      "id": "C",
+      "kind": "gear",
+      "drive": "B",
+      "r": 27,
+      "teeth": 40,
+      "phase": -23,
+      "azimuth": 20
+    },
+    {
+      "id": "D",
+      "kind": "joint",
+      "a": "B",
+      "b": "C",
+      "ra": 92,
+      "rb": 94,
+      "side": 1
+    },
+    {
+      "id": "E",
+      "kind": "rail",
+      "a": "C",
+      "x": 0,
+      "y": -50,
+      "angle": 12,
+      "length": 108,
+      "side": 1
+    }
+  ],
+  "pens": [
+    {
+      "id": "P1",
+      "kind": "pen",
+      "on": "D",
+      "arm": 0,
+      "along": 1,
+      "offset": 0,
+      "color": 2,
+      "voice": "reed",
+      "level": 0.85
+    },
+    {
+      "id": "P2",
+      "kind": "pen",
+      "on": "D",
+      "arm": 1,
+      "along": 0.63,
+      "offset": -25,
+      "color": 0,
+      "voice": "glass",
+      "level": 0.85
+    },
+    {
+      "id": "P3",
+      "kind": "pen",
+      "on": "E",
+      "arm": 0,
+      "along": 0.7,
+      "offset": 10,
+      "color": 1,
+      "voice": "wood",
+      "level": 0.85
+    }
+  ],
+  "settings": {
+    "style": "aurora",
+    "spread": 0.62,
+    "density": 0.7,
+    "tone": 0.48,
+    "transpose": 0,
+    "meet": true
+  }
+}

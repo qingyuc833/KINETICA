@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KINETICA · kinetica/1",
+  "description": "本地作品配方。所有字段必填。轨迹、分析、音符和图形由运行时生成，不能随配方导入。",
+  "$comment": "本规范检验结构与单字段取值。文件的 UTF-8 字节数（含可选 BOM）不得超过 32768，所有数字须能表示为有限双精度数。还须满足 motion 内的跨字段约束。导入请调用 KWork.parse(text)，由 src/work.ts 和 src/motion.ts 复核。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "clock", "motion", "art", "music"],
+  "properties": {
+    "version": {"const": "kinetica/1"},
+    "clock": {
+      "description": "二维理想约束，mm 和 s。x 向右、y 向上。采样包含 t=0 和 t=16。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "units", "axes", "duration", "hz", "t0"],
+      "properties": {
+        "model": {"const": "ideal-planar/1"},
+        "units": {"const": "mm,s"},
+        "axes": {"const": "x-right,y-up"},
+        "duration": {"const": 16},
+        "hz": {"const": 240},
+        "t0": {"const": 0}
+      }
+    },
+    "motion": {
+      "oneOf": [
+        {"$ref": "#/$defs/rolling"},
+        {"$ref": "#/$defs/linkage"}
+      ]
+    },
+    "art": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["palette", "width", "twist", "ink"],
+      "properties": {
+        "palette": {"enum": ["lagoon", "ember", "iris", "porcelain"]},
+        "width": {"type": "number", "minimum": 0, "maximum": 1},
+        "twist": {"type": "number", "minimum": -1, "maximum": 1},
+        "ink": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "music": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "transpose", "tone"],
+      "properties": {
+        "method": {"enum": ["phrase", "direct", "scale"]},
+        "transpose": {"type": "integer", "minimum": -12, "maximum": 12, "description": "移调半音数"},
+        "tone": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    }
+  },
+  "$defs": {
+    "rolling": {
+      "description": "内滚或外滚。另须通过运行时检查。设 g=gcd(fixed,wheel)，要求 fixed/g ≤ 48 且 wheel/g ≤ 16。inside 还要求 fixed − wheel ≥ 6。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "fixed", "wheel", "reach", "phase"],
+      "properties": {
+        "kind": {"enum": ["inside", "outside"]},
+        "fixed": {"type": "integer", "minimum": 36, "maximum": 144, "description": "定轮齿数"},
+        "wheel": {"type": "integer", "minimum": 12, "maximum": 84, "description": "动轮齿数"},
+        "reach": {"type": "number", "minimum": 0.05, "maximum": 1.6, "description": "笔距除以动轮节圆半径"},
+        "phase": {"type": "number", "minimum": -180, "maximum": 180, "description": "初始笔向相对 x 正方向的逆时针角度，单位为度"}
+      }
+    },
+    "linkage": {
+      "description": "曲柄摇杆正装配支。另须通过运行时检查。要求 base − crank − abs(rod − rocker) ≥ 0.5 且 rod + rocker − base − crank ≥ 0.5，长度单位均为 mm。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "base", "crank", "rod", "rocker", "along", "offset"],
+      "properties": {
+        "kind": {"const": "linkage"},
+        "base": {"type": "number", "minimum": 40, "maximum": 160, "description": "地轴间距"},
+        "crank": {"type": "number", "minimum": 5, "maximum": 65, "description": "曲柄长"},
+        "rod": {"type": "number", "minimum": 20, "maximum": 180, "description": "连杆长"},
+        "rocker": {"type": "number", "minimum": 20, "maximum": 180, "description": "摇杆长"},
+        "along": {"type": "number", "minimum": -0.5, "maximum": 1.5, "description": "笔沿连杆自曲柄端至摇杆端的位置比例"},
+        "offset": {"type": "number", "minimum": -120, "maximum": 120, "description": "笔沿连杆左法线的偏移量"}
+      }
+    }
+  }
+}

@@ -1,0 +1,365 @@
+/* Laboratory controls */
+.power {
+  margin: 12px 0 5px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: #e9eee6;
+}
+.power > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #365c57;
+}
+.power output {
+  margin-left: auto;
+  font: 14px var(--mono);
+  color: var(--pine);
+}
+.power svg {
+  margin: 6px 0 1px;
+  height: 58px;
+  width: 100%;
+  background: repeating-linear-gradient(to right, #6186801a 0 1px, transparent 1px 12.5%);
+  cursor: crosshair;
+}
+.power .power-scale {
+  justify-content: space-between;
+  color: #647570;
+}
+.power-scale i {
+  font-size: 11px;
+}
+.power-scale span {
+  color: #925122;
+}
+.power button {
+  width: 100%;
+  border: 1px solid #1b655d52;
+  margin-top: 7px;
+  color: var(--pine);
+  font-size: 12px;
+  padding: 5px 8px;
+}
+.power button:hover {
+  background: var(--pine);
+  color: white;
+}
+nav {
+  gap: 2px;
+}
+nav button {
+  height: clamp(37px, 5.7vh, 57px);
+}
+nav button svg {
+  width: 20px;
+  height: 20px;
+}
+nav button[data-tool='pendulum'] svg,
+nav button[data-tool='spring'] svg {
+  color: #68dbce;
+}
+.light nav button[data-tool='pendulum'] svg,
+.light nav button[data-tool='spring'] svg {
+  color: var(--pine);
+}
+nav button.chosen[data-tool] svg {
+  color: inherit;
+}
+.effects {
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  display: flex;
+}
+.effects button {
+  font-size: 13px;
+  letter-spacing: 0.6px;
+  padding: 5px 14px;
+}
+.effects button.chosen,
+.effects button.chosen:hover {
+  background: #87dacf;
+  color: #0c312e;
+}
+.light .effects button.chosen {
+  background: #266d61;
+  color: white;
+}
+.hint button {
+  gap: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.hint button svg {
+  height: 15px;
+  width: 15px;
+}
+.hint button.markBox {
+  color: #102337;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.hint .pinTools {
+  gap: 10px;
+}
+.space {
+  bottom: 51px;
+}
+.hint span {
+  gap: 10px;
+}
+.line .local-state {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 2px 4px;
+  color: var(--pine);
+}
+.local-state.warning {
+  color: #9d3a28;
+}
+.energy {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+  font-size: 13px;
+}
+.energy b {
+  font:
+    600 14px Consolas,
+    monospace;
+  color: var(--pine);
+  margin-right: 8px;
+}
+.rubber {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  border: 1px dashed #5ce5d3;
+  background: #43ddc21c;
+  box-shadow: 0 0 0 1px #174a4880;
+}
+.selectionBar {
+  position: absolute;
+  top: 67px;
+  z-index: 3;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--rim);
+  padding: 3px 5px 3px 12px;
+  background: var(--glass);
+  border-radius: 10px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.selectionBar b {
+  white-space: nowrap;
+}
+.selectionBar button {
+  padding: 5px 9px;
+}
+.dialog:has(.galleryList) {
+  width: min(680px, 94vw);
+}
+.galleryList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.galleryList button {
+  gap: 12px;
+}
+.galleryList svg {
+  height: 96px;
+  width: 111px;
+}
+.galleryList strong {
+  margin-bottom: 3px;
+}
+.toast {
+  background: #184842;
+}
+@media (min-width: 801px) and (max-height: 760px) {
+  nav button {
+    height: clamp(28px, 5.8vh, 44px);
+    font-size: 11px;
+    gap: 1px;
+  }
+  nav button svg {
+    width: 17px;
+    height: 17px;
+  }
+  .space {
+    bottom: 40px;
+  }
+  .hint {
+    bottom: 7px;
+  }
+  .selectionBar {
+    top: 54px;
+  }
+}
+@media (min-width: 801px) and (max-height: 640px) {
+  nav {
+    padding: 2px;
+    gap: 0;
+  }
+  nav button {
+    font-size: 0;
+    gap: 0;
+    height: 5.6vh;
+    padding: 3px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1240px) {
+  .effects button,
+  .modes button {
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1060px) {
+  .modes button,
+  .effects button {
+    padding-inline: 7px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .zoom button {
+    width: 25px;
+  }
+  .zoom .pct,
+  .hint .pinTools i {
+    display: none;
+  }
+  .hint span {
+    gap: 5px;
+  }
+  .hint {
+    font-size: 11px;
+  }
+}
+@media (min-width: 801px) and (max-width: 950px) {
+  .modes button,
+  .effects button {
+    padding-inline: 5px;
+  }
+  .zoom button[data-option='out'],
+  .zoom button[data-option='in'],
+  .zoom button[data-option='grid'] {
+    display: none;
+  }
+  .hint span:first-child {
+    font-size: 0;
+  }
+  .hint span:first-child b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  nav {
+    gap: 0;
+  }
+  nav button {
+    width: min(9.45vw, 53px);
+    height: 44px;
+    font-size: 11px;
+    gap: 2px;
+    padding: 2px;
+  }
+  .stage {
+    height: max(460px, 58dvh);
+  }
+  .space {
+    top: 83px;
+    bottom: 95px;
+  }
+  .pure .space {
+    top: 83px;
+    bottom: 43px;
+  }
+  .effects {
+    order: 3;
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .effects button {
+    font-size: 12px;
+    padding: 3px 12px;
+  }
+  .hint {
+    bottom: 4px;
+  }
+  .hint span:first-child {
+    font-size: 0;
+    gap: 6px;
+  }
+  .hint b {
+    font-size: 11px;
+  }
+  .hint button {
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+  .hint .pinTools {
+    gap: 4px;
+  }
+  nav {
+    bottom: 37px;
+  }
+  .hint i {
+    display: none;
+  }
+  .stage:has(nav button.chosen:not([data-tool='pick'])) .pinTools {
+    display: none;
+  }
+  .stage:has(nav button.chosen:not([data-tool='pick'])) .hint span:first-child {
+    font-size: 11px;
+  }
+  .stage:has(nav button.chosen:not([data-tool='pick'])) button[data-option='box'] {
+    display: none;
+  }
+  .selectionBar {
+    top: 88px;
+  }
+  .fault {
+    top: 100px;
+  }
+  .line {
+    padding-block: 9px;
+  }
+}
+@media (max-width: 590px) {
+  .galleryList {
+    grid-template-columns: 1fr;
+  }
+  .galleryList svg {
+    height: 72px;
+  }
+  .dialog {
+    padding: 16px;
+  }
+  .toast {
+    max-width: 90%;
+  }
+  .zoom button {
+    width: 24px;
+  }
+}
+@media (max-width: 370px) {
+  .zoom button[data-option='grid'] {
+    display: none;
+  }
+  .hint button svg {
+    display: none;
+  }
+  .modes button {
+    padding-inline: 6px;
+  }
+}
