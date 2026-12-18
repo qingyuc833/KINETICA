@@ -1,0 +1,813 @@
+/* Keep the guide label readable, even in the narrow document toolbar. */
+.ks-work .ks-doc {
+  container: workshop-tools / inline-size;
+}
+.ks-doc button.wk-parts-entry {
+  flex: none;
+  gap: 6px;
+  padding-inline: 12px;
+  border: 1px solid #e5b468;
+  background: #ffe1aa;
+  color: #613707;
+  font-weight: 650;
+}
+.ks-doc button.wk-parts-entry:hover {
+  background: #ffcf80;
+  border-color: #c38a3b;
+}
+@container workshop-tools (max-width: 440px) {
+  .ks-doc button.wk-parts-entry {
+    gap: 4px;
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .ks-doc .wk-parts-entry svg {
+    width: 17px;
+  }
+  .ks-work .ks-doc .gallery svg {
+    display: none;
+  }
+}
+@container workshop-tools (max-width: 390px) {
+  .ks-work .ks-doc .gallery,
+  .ks-work .ks-doc .workname {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .ks-doc button.wk-parts-entry {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  html[lang='en'] .ks-work .ks-doc .workname svg {
+    display: none;
+  }
+}
+@container workshop-tools (max-width: 300px) {
+  .ks-work .ks-doc .wk-parts-entry svg {
+    display: none;
+  }
+}
+.wk-entry button.wk-parts-entry {
+  color: #ffdb9e;
+  background: #372c20;
+  border-color: #aa793d;
+}
+.wk-entry button.wk-parts-entry:hover {
+  background: #543c22;
+}
+@media (max-width: 430px), (min-width: 801px) and (max-width: 900px) {
+  .ghost .wk-entry {
+    gap: 5px;
+  }
+  .ghost .wk-entry button {
+    gap: 4px;
+    padding-inline: 7px;
+  }
+  .ghost .wk-entry svg {
+    width: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .ghost .wk-entry button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  html[lang='en'] .wk-entry [data-start] svg {
+    display: none;
+  }
+}
+
+/* Actions stay with the selection even as the settings are scrolled. */
+.params:focus {
+  outline: 0;
+}
+.params h2.wk-part-title {
+  background: var(--bone);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  gap: 6px;
+  padding: 7px 0;
+  margin: 2px 0 3px;
+}
+.params:focus .wk-part-title {
+  box-shadow: inset 0 -2px #7ecabe;
+}
+.wk-part-title span {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.wk-part-title span i {
+  font-size: 14px;
+}
+.params .wk-part-title button,
+.wk-group-actions button {
+  border: 1px solid #d1dcd3;
+  background: #fffefa;
+  color: #205b51;
+  font-size: 13px;
+  gap: 4px;
+  min-height: 37px;
+  padding: 6px 8px;
+}
+.params .wk-part-title button:last-child,
+.wk-group-actions button:last-child {
+  color: #983c27;
+  border-color: #e8caba;
+  background: #fff4eb;
+}
+.params .wk-part-title button:last-child:hover,
+.wk-group-actions button:last-child:hover {
+  background: #f7dacf;
+  color: #852d18;
+}
+.wk-part-title button svg {
+  width: 16px;
+  height: 16px;
+}
+.wk-multi.link {
+  gap: 4px;
+  padding: 4px 6px;
+}
+.wk-multi.link svg {
+  width: 16px;
+  height: 16px;
+}
+.wk-multi[aria-pressed='true'] {
+  background: var(--pine);
+  color: white;
+}
+.wk-group-actions {
+  padding: 14px;
+  margin-top: 14px;
+  border-radius: 9px;
+  background: #e8efe8;
+}
+.wk-group-actions > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.wk-group-actions .wk-group-head {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.wk-group-actions .wk-group-head button {
+  color: var(--pine);
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+}
+.wk-group-actions .wk-group-head button:hover {
+  background: #d9e6db;
+  color: var(--pine);
+}
+.wk-group-actions p {
+  font-size: 13px;
+  margin: 10px 0 0;
+  line-height: 1.5;
+}
+.wk-group-actions > div:not(.wk-group-head) button {
+  flex: 1;
+  white-space: normal;
+}
+.wk-group-actions button svg {
+  width: 16px;
+  height: 16px;
+}
+.wk-job {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #e7f0e9;
+  border-radius: 9px;
+  padding: 9px 10px;
+  margin-bottom: 9px;
+}
+.wk-build .wk-job {
+  margin-top: 10px;
+}
+.wk-job p {
+  margin: 0;
+  line-height: 1.58;
+  font-size: 12.5px;
+  color: #274e47;
+}
+.wk-job .wk-see {
+  flex-shrink: 0;
+  flex-direction: column;
+  padding: 5px;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pine);
+  min-width: 49px;
+  min-height: 49px;
+  border-radius: 7px;
+  background: #ffffff99;
+  border: 1px solid #bfd6c9;
+}
+.wk-job .wk-see svg {
+  width: 17px;
+  height: 17px;
+}
+.wk-job .wk-see:hover {
+  color: white;
+  background: var(--pine);
+}
+.wk-wiring {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.wk-wiring .wk-parent {
+  margin: 0;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.wk-parent button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wk-rewire {
+  font-size: 12.5px;
+  color: var(--pine);
+  font-weight: 600;
+  padding: 5px 7px;
+  background: #e9ece5;
+}
+.wk-rewire[aria-expanded='true'],
+.wk-rewire:hover {
+  background: var(--pine);
+  color: white;
+}
+.wk-targets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 9px;
+  margin-top: 7px;
+  border-radius: 9px;
+  background: #e7f0e9;
+  max-height: 195px;
+  overflow: auto;
+}
+.wk-targets strong {
+  grid-column: 1/-1;
+  color: #345951;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.wk-targets button {
+  font-size: 13px;
+  padding: 6px;
+  gap: 4px;
+  min-height: 39px;
+  color: var(--pine);
+  background: var(--card, #fffefa);
+  border: 1px solid #c4d7cf;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wk-targets button svg {
+  height: 17px;
+  width: 17px;
+}
+.wk-targets button:hover {
+  background: var(--pine);
+  color: white;
+}
+.wk-targets button:only-of-type {
+  grid-column: 1/-1;
+}
+.stage .hint .wk-stage-delete {
+  color: #ffb8a2;
+  border-color: #925e4e;
+}
+.light .hint .wk-stage-delete {
+  color: #95321e;
+  border-color: #c89786;
+}
+.stage .hint .wk-stage-delete:hover {
+  color: white;
+  background: #a0432a;
+}
+.hint #wk-hint .wk-explain-tool {
+  color: var(--gold);
+  border: 0;
+  padding: 4px 0;
+}
+.light #wk-hint .wk-explain-tool {
+  color: var(--pine);
+}
+.hint .wk-explain-tool svg {
+  display: block;
+}
+
+/* Standalone examples and explicit confirmation of cascading edits. */
+.wk-dialog {
+  --card: #fffef9;
+  color: var(--ink);
+  background: var(--bone);
+  border: 1px solid #d1dcd3;
+  border-radius: 18px;
+  padding: 0 22px 20px;
+  text-align: left;
+  box-shadow: 0 18px 72px #04182444;
+  margin: auto;
+  max-width: calc(100vw - 22px);
+  max-height: calc(100dvh - 26px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.wk-dialog::backdrop {
+  background: #061823b0;
+  backdrop-filter: blur(4px);
+}
+.wk-dialog > h2 {
+  position: sticky;
+  top: 0;
+  background: var(--bone);
+  z-index: 2;
+  margin: 0;
+  padding: 15px 0 12px;
+  justify-content: space-between;
+  gap: 9px;
+  border-bottom: 1px solid var(--border);
+  font-size: 19px;
+}
+.wk-dialog > h2 small {
+  font-size: 12px;
+  color: #4c6d66;
+  font-weight: 400;
+  margin-right: auto;
+}
+.wk-dialog > h2 button {
+  width: 36px;
+  height: 36px;
+  background: #e7eae2;
+}
+.wk-dialog > h2 button:hover {
+  background: #dadecf;
+}
+.wk-manual {
+  width: 738px;
+}
+.wk-guide-body {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 23px;
+  padding-top: 15px;
+}
+.wk-kinds {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.wk-kinds button {
+  justify-content: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  min-height: 49px;
+  padding: 5px 12px;
+  color: #264f4b;
+  text-align: left;
+}
+.wk-kinds button span {
+  font-weight: 600;
+}
+.wk-kinds button small {
+  display: block;
+  font-size: 12px;
+  color: #59736a;
+  font-weight: 400;
+}
+.wk-kinds button svg {
+  width: 22px;
+  height: 22px;
+}
+.wk-kinds [aria-pressed='true'],
+.wk-demo-options [aria-pressed='true'] {
+  background: var(--pine);
+  color: #fff;
+}
+.wk-kinds [aria-pressed='true'] small {
+  color: #c1f3e3;
+}
+.wk-demo-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.wk-demo-info h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  margin: 1px 0 0;
+}
+.wk-demo-info h3 svg {
+  color: var(--pine);
+}
+.wk-demo-info h3 span {
+  color: #306156;
+  font-size: 12.5px;
+  padding: 3px 9px;
+  border-radius: 24px;
+  background: #e0ede4;
+}
+.wk-demo-info p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #365552;
+  margin: 6px 0 12px;
+}
+.wk-demo-info h3 + p {
+  min-height: 3.1em;
+}
+.wk-demo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+  height: clamp(156px, 27dvh, 240px);
+  background:
+    radial-gradient(#57798f4f 0.9px, transparent 1px) center / 18px 18px,
+    radial-gradient(ellipse at 50% 45%, #143340, #091826);
+}
+.wk-demo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.wk-demo button {
+  position: absolute;
+  bottom: 9px;
+  left: 9px;
+  min-height: 34px;
+  padding: 6px 10px;
+  gap: 5px;
+  border: 1px solid #6d8b8b7d;
+  color: #e1fbf6;
+  background: #16323df2;
+  font-size: 12px;
+}
+.wk-demo button:hover {
+  background: var(--pine);
+}
+.wk-demo button svg {
+  width: 16px;
+  height: 16px;
+}
+.wk-demo-options {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  margin: 12px 0 2px;
+  background: #e6eae1;
+  border-radius: 9px;
+}
+.wk-demo-options button {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+}
+.wk-demo-options button:not([aria-pressed='true']):hover {
+  background: var(--card);
+}
+.wk-demo-info .wk-watch {
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 42px;
+}
+.wk-demo-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+  padding: 14px 0 1px;
+  gap: 12px;
+}
+.wk-demo-actions button,
+.wk-remove-actions button {
+  min-height: 42px;
+  font-weight: 600;
+}
+.wk-removal {
+  width: 468px;
+}
+.wk-chosen-list,
+.wk-linked-list {
+  font-size: 14px;
+  margin: 15px 0;
+}
+.wk-removed {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.wk-removed span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  background: #e7eae2;
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+.wk-removed svg {
+  width: 17px;
+  height: 17px;
+}
+.wk-linked-list {
+  color: #9a4023;
+}
+.wk-linked-list .wk-removed span {
+  background: #f8e9dc;
+}
+.wk-linked-list.keep {
+  color: var(--pine);
+}
+.wk-linked-list.keep .wk-removed span {
+  background: #def0e4;
+}
+.wk-keep {
+  display: flex;
+  gap: 11px;
+  cursor: pointer;
+  border: 1px solid #c2d4ca;
+  border-radius: 10px;
+  background: #fffefa;
+  padding: 12px;
+  align-items: flex-start;
+}
+.wk-keep:has(:checked) {
+  border-color: var(--pine);
+  background: #e4f1e7;
+}
+.wk-keep input {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  accent-color: var(--pine);
+  margin: 2px 0 0;
+}
+.wk-keep small {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.5;
+  font-size: 13px;
+  color: #42645b;
+  overflow-wrap: anywhere;
+}
+.wk-remove-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+.wk-remove-actions button {
+  padding: 9px 15px;
+}
+.wk-remove-actions .wk-danger {
+  background: #a53d25;
+  color: white;
+}
+.wk-remove-actions .wk-danger:hover {
+  background: #88270e;
+}
+.wk-danger b {
+  background: #fff3;
+  border-radius: 6px;
+  font: 600 14px var(--mono);
+  min-width: 22px;
+  padding: 3px;
+}
+.wk-undo-delete {
+  position: fixed;
+  z-index: 7;
+  left: 50%;
+  bottom: 134px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  background: #123e3c;
+  color: white;
+  border: 1px solid #44716b;
+  box-shadow: 0 7px 18px #02141f38;
+  width: max-content;
+  max-width: 95vw;
+  border-radius: 12px;
+  padding: 7px 8px 7px 16px;
+}
+.wk-undo-delete span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wk-undo-delete button {
+  min-height: 36px;
+}
+.wk-undo-delete button:hover {
+  background: #ffffff24;
+}
+.wk-undo-delete button:first-of-type {
+  color: #83f4dd;
+  background: #235756;
+  font-weight: 600;
+}
+@media (min-width: 801px) and (max-width: 1180px) {
+  .hint #wk-hint {
+    gap: 5px;
+  }
+  .hint .wk-stage-copy {
+    display: none;
+  }
+  .hint .wk-pick-help,
+  .hint .pinTools i {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .wk-compact .selectionBar {
+    display: none;
+  }
+  .wk-group-actions > div:not(.wk-group-head) button {
+    min-height: 43px;
+  }
+  .wk-group-actions {
+    padding: 10px;
+  }
+  .wk-multi.link,
+  .wk-rewire,
+  .wk-parent button {
+    min-height: 36px;
+  }
+  .params .wk-part-title button {
+    min-height: 41px;
+  }
+  .stage .hint .wk-stage-copy,
+  .hint .wk-pick-help {
+    display: none;
+  }
+  .stage .hint #wk-hint {
+    gap: 5px;
+  }
+  .stage .hint .wk-stage-delete,
+  .stage .hint .wk-edit {
+    min-height: 29px;
+    flex-shrink: 0;
+  }
+  .hint #wk-hint .wk-explain-tool {
+    padding: 0;
+  }
+  .hint .wk-explain-tool svg {
+    width: 13px;
+    height: 13px;
+  }
+  .wk-undo-delete {
+    bottom: auto;
+    top: 6px;
+    font-size: 13px;
+  }
+  .wk-compact .wk-undo-delete,
+  .focus .wk-undo-delete {
+    top: 46px;
+  }
+}
+@media (max-width: 610px) {
+  .wk-dialog > h2 small {
+    font-size: 11px;
+  }
+  .wk-dialog {
+    padding: 0 13px 14px;
+    border-radius: 14px;
+  }
+  .wk-dialog > h2 {
+    padding: 8px 0;
+    font-size: 17px;
+  }
+  .wk-guide-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 10px;
+  }
+  .wk-kinds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .wk-kinds button {
+    justify-content: center;
+    gap: 5px;
+    min-height: 37px;
+    padding: 5px 2px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+  }
+  .wk-kinds button small {
+    display: none;
+  }
+  .wk-kinds button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .wk-demo-info h3 {
+    font-size: 17px;
+  }
+  .wk-demo-info p {
+    font-size: 13px;
+  }
+  .wk-demo {
+    height: clamp(128px, 24dvh, 212px);
+  }
+  .wk-demo-options {
+    margin-top: 8px;
+  }
+  .wk-demo-options button {
+    padding: 5px 2px;
+    white-space: normal;
+  }
+  .wk-demo-actions {
+    padding-top: 9px;
+    gap: 7px;
+  }
+  .wk-demo-actions button,
+  .wk-remove-actions button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .wk-kinds button[aria-pressed='true'] {
+    border-color: var(--pine);
+  }
+  .wk-demo-info .wk-watch {
+    min-height: 0;
+  }
+}
+@media (max-width: 430px) {
+  .stage .hint:has(.wk-quick) #wk-hint [data-option='box'] {
+    display: none;
+  }
+  .hint #wk-hint .wk-edit {
+    flex-shrink: 1;
+  }
+  .wk-part-title svg {
+    display: none;
+  }
+  .wk-part-title button svg {
+    display: block;
+  }
+  .wk-wiring .wk-parent {
+    font-size: 12px;
+  }
+  html[lang='en'] .wk-dialog .wk-kinds button {
+    font-size: 11px;
+  }
+  .wk-dialog .wk-kinds button {
+    gap: 3px;
+  }
+  .wk-demo-info h3 + p {
+    min-height: 0;
+  }
+}
+@media (max-width: 360px) {
+  .stage .hint #wk-hint .wk-stage-delete {
+    padding-inline: 5px;
+  }
+  .wk-demo-info p {
+    margin-bottom: 8px;
+    line-height: 1.45;
+  }
+  .wk-demo-info .wk-watch {
+    line-height: 1.45;
+  }
+  .stage .hint #wk-hint .wk-explain-tool {
+    font-size: 10px;
+  }
+  .wk-dialog .wk-kinds button svg {
+    width: 14px;
+  }
+}
+@media (max-width: 610px) and (max-height: 680px) {
+  .wk-demo {
+    height: clamp(120px, 20dvh, 136px);
+  }
+  .wk-demo-options {
+    margin-top: 6px;
+  }
+  .wk-guide-body {
+    gap: 8px;
+  }
+}

@@ -2,6 +2,7 @@ import {
   apply,
   deps,
   descendants,
+  lookup,
   fresh,
   partsOf,
   validate,
@@ -74,4 +75,28 @@ export function removeSelected(s: Scene, ids: string[]): Action {
     op: 'load',
     scene: validate({ ...s, parts: s.parts.filter(remaining), pens: s.pens.filter(remaining) }),
   };
+}
+
+// A single arm may be bypassed when every downstream attachment can be
+// carried by the previous tip. Avoid silently changing a linkage, a gear
+// train, or the support of any dynamic body.
+export function reconnectAfterRemoval(s: Scene, id: string) {
+  const n = lookup(s, id);
+  if (!n || !(n.kind === 'motor' || n.kind === 'pendulum' || n.kind === 'spring')) return;
+  const parent = lookup(s, n.at);
+  if (!parent || parent.kind === 'pen') return;
+  const branch = descendants(s, id);
+  const children = partsOf(s).filter((v) => branch.has(v.id) && v.id !== id);
+  if (!children.length || children.some((v) => v.kind !== 'motor' && v.kind !== 'pen')) return;
+  const direct = children.filter((v) => deps(v).includes(id));
+  if ((parent.kind === 'fixed' || parent.kind === 'socket') && direct.some((v) => v.kind === 'pen'))
+    return;
+  const scene: Scene = {
+    ...s,
+    parts: s.parts
+      .filter((v) => v.id !== id)
+      .map((v) => (v.kind === 'motor' && v.at === id ? { ...v, at: parent.id } : v)),
+    pens: s.pens.map((v) => (v.on === id ? { ...v, on: parent.id, arm: 0 } : v)),
+  };
+  return { parent, direct, scene: validate(scene) };
 }

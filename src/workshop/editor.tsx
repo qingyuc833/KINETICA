@@ -1,5 +1,8 @@
-import { useText } from '../language';
-import { useEffect, useState, useMemo } from 'react';
+import { useLanguage, useText } from '../language';
+import { useMemo, useRef, useLayoutEffect, useState } from 'react';
+import { Field } from './Field';
+import { Icon } from '../icons';
+import { partsGuide, type PartKind } from './partNotes';
 import { compile } from './solver';
 import {
   type Item,
@@ -20,6 +23,7 @@ import {
 import { tools, type Tool } from './canvas';
 import { hues, darks } from './print';
 import type { Study } from './ensemble';
+import { FlowerControl } from './Flowers';
 
 const glyphs = {
   pendulum: 'M5 3h14M8 3l8 12M20 18a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM3 13q1 6 7 7',
@@ -67,6 +71,12 @@ export const sections = ['结构', '绘制', '合奏', '分析'];
 export const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
 const nice = (x: number) => Number(x.toFixed(3));
 type Props = {
+  explain: (kind: PartKind) => void;
+  toggleGroup: () => void;
+  selectAssembly: () => void;
+  attachPen: (id: string) => void;
+  addArm: (kind: 'motor' | 'pendulum' | 'spring', id?: string, movePen?: string) => void;
+  preview: (action?: Action) => void;
   s: Scene;
   r?: Study;
   selected: string;
@@ -75,106 +85,68 @@ type Props = {
   group: string[];
   original?: Study;
   contrast: (id: string) => void;
-  send: (a: Action) => void;
+  send: (a: Action) => boolean;
   remove: () => void;
   copy: () => void;
   seek: (t: number) => void;
   pick: (t: Tool) => void;
   join: (a: string, b: string) => void;
 };
-function Field({
-  label,
-  value,
-  lo,
-  hi,
-  step = 1,
-  unit = '',
-  change,
-}: {
-  label: string;
-  value: number;
-  lo: number;
-  hi: number;
-  step?: number;
-  unit?: string;
-  change: (x: number) => void;
-}) {
+function List({
+  s,
+  selected,
+  choose,
+  pick,
+  group,
+  toggleGroup,
+  pens = false,
+}: Props & { pens?: boolean }) {
   const tr = useText();
 
-  const [edit, set] = useState<string>();
-  useEffect(() => {
-    set(undefined);
-  }, [value]);
-  const accept = () => {
-    const x = Number(edit);
-    if (edit?.trim() && Number.isFinite(x) && x !== value) change(x);
-    set(undefined);
-  };
-  const v = edit !== undefined && edit !== '' ? +edit : value;
-  const progress = Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
-  return (
-    <label className="field">
-      <span>{label}</span>
-      <input
-        type="range"
-        aria-label={label + tr('滑杆')}
-        min={lo}
-        max={hi}
-        step={step}
-        value={v}
-        style={{
-          background: 'linear-gradient(to right,#2b766f ' + progress + '%,#d8d7cc ' + progress + '%)',
-        }}
-        onChange={(e) => {
-          if (e.currentTarget.matches(':active')) set(e.target.value);
-          else change(+e.target.value);
-        }}
-        onPointerUp={accept}
-        onBlur={accept}
-      />
-      <span className="val">
-        <input
-          type="number"
-          aria-label={label}
-          step={step}
-          min={lo}
-          max={hi}
-          value={edit ?? nice(value)}
-          onChange={(e) => set(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
-            if (e.key === 'Escape') set(undefined);
-          }}
-          onBlur={accept}
-        />
-        {unit}
-      </span>
-    </label>
-  );
-}
-function List({ s, selected, choose, pick, group, pens = false }: Props & { pens?: boolean }) {
-  const tr = useText();
-
+  const { language } = useLanguage();
   const all = pens ? s.pens : partsOf(s);
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const grid = strip.current;
+    const item = grid?.querySelector<HTMLButtonElement>('.chosen');
+    if (grid && item) {
+      if (item.offsetTop < grid.scrollTop) grid.scrollTop = item.offsetTop;
+      else if (item.offsetTop + item.offsetHeight > grid.scrollTop + grid.clientHeight)
+        grid.scrollTop = item.offsetTop + item.offsetHeight - grid.clientHeight;
+    }
+  }, [selected, pens, all.length]);
   return (
     <>
-      <div className="caption">
-        {pens ? tr('记录点') : tr('部件')} <i>{all.length.toString().padStart(2, '0')}</i>
+      <div className="caption wk-pick-title">
+        {pens ? tr('选择画笔') : tr('选择部件')} <i>{all.length.toString().padStart(2, '0')}</i>
+        {!pens && all.length > 1 && selected && (
+          <button className="link wk-multi" aria-pressed={!!group.length} onClick={toggleGroup}>
+            <Mark name="box" />
+            {tr(group.length ? '退出多选' : '多选')}
+          </button>
+        )}
         {pens && (
           <button className="link" onClick={() => pick('pen')}>
             {tr('＋ 添加画笔')}
           </button>
         )}
       </div>
-      <div className={'items ' + (pens ? 'pens' : '')}>
+      <div ref={strip} className={'items wk-strip ' + (pens ? 'pens' : '')}>
         {all.map((n) => (
           <button
             key={n.id}
             data-item={n.id}
+            aria-pressed={group.length ? group.includes(n.id) : n.id === selected}
+            title={
+              tr(names[n.kind]) +
+              ' ' +
+              n.id +
+              (deps(n).length ? ' · ' + tr('连接至') + ' ' + deps(n).join(' + ') : '')
+            }
             className={
               group.length ? (group.includes(n.id) ? 'chosen' : '') : n.id === selected ? 'chosen' : ''
             }
-            onClick={(e) => choose(n.id, e.ctrlKey || e.metaKey || e.shiftKey)}
+            onClick={(e) => choose(n.id, !!group.length || e.ctrlKey || e.metaKey || e.shiftKey)}
           >
             <b
               style={
@@ -185,13 +157,10 @@ function List({ s, selected, choose, pick, group, pens = false }: Props & { pens
             >
               <Mark name={n.kind} />
             </b>
-            <strong>{n.id}</strong>
-            {!pens && (
-              <>
-                <span>{tr(names[n.kind])}</span>
-                <small>{deps(n).join(' + ') || tr('基座')}</small>
-              </>
-            )}
+            <span>
+              <strong>{n.id}</strong>
+              {!pens && tr(n.kind === 'fixed' && language === 'en' ? tools.fixed : names[n.kind])}
+            </span>
           </button>
         ))}
       </div>
@@ -268,6 +237,96 @@ function EnergyGraph({ r, original, n, seek, contrast }: Props & { n: Item }) {
     </div>
   );
 }
+function Connections({ n, s, choose, send }: Pick<Props, 's' | 'choose' | 'send'> & { n: Item }) {
+  const tr = useText();
+  const [open, expand] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const refs = deps(n);
+  if (!refs.length) return null;
+  // The document stores the rig in dependency order. A part can only
+  // connect to an earlier support. Pens are evaluated after all parts.
+  const before =
+    n.kind === 'pen'
+      ? s.parts
+      : s.parts.slice(
+          0,
+          s.parts.findIndex((x) => x.id === n.id),
+        );
+  const connections = refs
+    .map((current, i) => {
+      const key =
+        n.kind === 'gear'
+          ? 'drive'
+          : n.kind === 'pen' || n.kind === 'socket'
+            ? 'on'
+            : n.kind === 'joint' || n.kind === 'rail'
+              ? i
+                ? 'b'
+                : 'a'
+              : 'at';
+      const choices = before.filter((x) => {
+        if (refs.includes(x.id)) return false;
+        if (key === 'drive') return x.kind === 'gear' || x.kind === 'motor';
+        if (key === 'on') return x.kind !== 'fixed' && x.kind !== 'socket';
+        return true;
+      });
+      return { key, current, choices };
+    })
+    .filter((c) => c.choices.length);
+  return (
+    <>
+      <div className="wk-wiring">
+        <div className="wk-parent">
+          {tr(n.kind === 'pen' ? '笔装在' : '连接至')}
+          {refs.map((id) => {
+            const type = lookup(s, id)!.kind;
+            return (
+              <button key={id} onClick={() => choose(id)}>
+                <Mark name={type} />
+                {tr(names[type])} {id}
+              </button>
+            );
+          })}
+        </div>
+        {!!connections.length && (
+          <button className="wk-rewire" ref={trigger} aria-expanded={open} onClick={() => expand(!open)}>
+            {tr(open ? '收起' : '改接')}
+          </button>
+        )}
+      </div>
+      {open &&
+        connections.map(({ current, key, choices }) => (
+          <div key={key} className="wk-targets" role="group" aria-label={tr('可连接的部件')}>
+            <strong>
+              {refs.length > 1 && tr(key === 'a' ? '第一杆' : '第二杆') + ' · '}
+              {current} → {tr('选择新的连接点')}
+            </strong>
+            {choices.map((x) => (
+              <button
+                key={x.id}
+                data-attach={x.id}
+                onClick={() => {
+                  if (
+                    send({
+                      op: 'set',
+                      id: n.id,
+                      patch: { [key]: x.id, ...(key === 'on' ? { arm: 0 } : {}) },
+                    })
+                  ) {
+                    expand(false);
+                    trigger.current?.focus({ preventScroll: true });
+                  }
+                }}
+              >
+                <Mark name={x.kind} />
+                {tr(names[x.kind])} {x.id}
+              </button>
+            ))}
+          </div>
+        ))}
+    </>
+  );
+}
 function Controls(props: Props & { n: Item }) {
   const tr = useText();
 
@@ -276,9 +335,13 @@ function Controls(props: Props & { n: Item }) {
   const field = (key: string, label: string, lo: number, hi: number, step = 1, unit = 'mm') => (
     <Field
       key={key}
+      integer={key === 'teeth'}
       {...{ label, lo, hi, step, unit }}
       value={Number(n[key as keyof Item])}
       change={(v) => patch(key, v)}
+      preview={(v) =>
+        props.preview(v === undefined ? undefined : { op: 'set', id: n.id, patch: { [key]: v } })
+      }
     />
   );
   const angle = (key: string, label: string) => field(key, label, -360, 360, 1, '°');
@@ -295,69 +358,64 @@ function Controls(props: Props & { n: Item }) {
       ))}
     </div>
   );
-  const before =
-    n.kind === 'pen'
-      ? s.parts
-      : s.parts.slice(
-          0,
-          s.parts.findIndex((x) => x.id === n.id),
-        );
-  const refs = deps(n);
+  const tuning = ['motor', 'gear', 'spring', 'pendulum'].includes(n.kind);
+  const attached = s.pens.find((p) => p.on === n.id);
+  const carry =
+    attached?.along === 1 && attached.offset === 0 && s.pens.filter((p) => p.on === n.id).length === 1
+      ? attached.id
+      : undefined;
   return (
-    <section className="params">
-      <h2>
+    <section className="params" tabIndex={-1} aria-label={tr(names[n.kind]) + ' ' + n.id}>
+      <h2 className="wk-part-title">
         <Mark name={n.kind} />
-        {tr(names[n.kind])} <i>{n.id}</i>
-        <span className="grow" />
+        <span>
+          {tr(names[n.kind])} <i>{n.id}</i>
+        </span>
         <button title={tr('复制部件')} onClick={copy}>
           <Mark name="copy" />
+          {tr('复制')}
         </button>
         <button title={tr('删除部件')} onClick={remove}>
           <Mark name="del" />
+          {tr('删除')}
         </button>
       </h2>
-      {!!refs.length && (
-        <div className="ref">
-          {tr('连接至')}{' '}
-          {refs.map((v, i) => {
-            const key =
-              n.kind === 'motor' || n.kind === 'pendulum' || n.kind === 'spring'
-                ? 'at'
-                : n.kind === 'gear'
-                  ? 'drive'
-                  : n.kind === 'pen' || n.kind === 'socket'
-                    ? 'on'
-                    : i
-                      ? 'b'
-                      : 'a';
-            const allowed = before.filter((x) =>
-              key === 'drive'
-                ? ['gear', 'motor'].includes(x.kind)
-                : key === 'on'
-                  ? !['fixed', 'socket'].includes(x.kind)
-                  : true,
-            );
-            return (
-              <select
-                key={key}
-                aria-label={tr('前置部件') + (i + 1)}
-                value={v}
-                onChange={(e) =>
-                  send({
-                    op: 'set',
-                    id: n.id,
-                    patch: { [key]: e.target.value, ...(key === 'on' ? { arm: 0 } : {}) },
-                  })
-                }
-              >
-                {allowed.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.id} · {tr(names[p.kind])}
-                  </option>
-                ))}
-              </select>
-            );
-          })}
+      <div className="wk-job">
+        <p>{tr(partsGuide[n.kind].role)}</p>
+        <button className="wk-see" onClick={() => props.explain(n.kind)}>
+          <Icon id="play" />
+          {tr('看演示')}
+        </button>
+      </div>
+      <Connections n={n} s={s} choose={props.choose} send={send} />
+      {n.kind !== 'pen' && !props.group.length && (
+        <div className="wk-extend">
+          <button data-extend="motor" onClick={() => props.addArm('motor', n.id, carry)}>
+            <Mark name="motor" />
+            {tr(
+              carry ? '接臂并移笔' : n.kind === 'fixed' || n.kind === 'socket' ? '接上旋臂' : '再接旋臂',
+            )}
+          </button>
+          {n.kind === 'fixed' || n.kind === 'socket' ? (
+            <button data-extend="pendulum" onClick={() => props.addArm('pendulum', n.id)}>
+              <Mark name="pendulum" />
+              {tr('挂上摆锤')}
+            </button>
+          ) : attached ? (
+            <button data-pen={attached.id} onClick={() => props.choose(attached.id)}>
+              <Mark name="pen" />
+              {tr('编辑画笔')} {attached.id}
+            </button>
+          ) : (
+            <button
+              className="wk-first-pen"
+              onClick={() => props.attachPen(n.id)}
+              disabled={s.pens.length >= 5}
+            >
+              <Mark name="pen" />
+              {tr('末端装笔')}
+            </button>
+          )}
         </div>
       )}
       {(n.kind === 'fixed' || n.kind === 'rail') && (
@@ -370,51 +428,67 @@ function Controls(props: Props & { n: Item }) {
         <>
           {field('length', tr('摆长'), 10, 600)}
           {angle('angle', tr('初始摆角'))}
-          {field('velocity', tr('初角速度'), -1080, 1080, 1, '°/s')}
-          {field('gravity', tr('重力'), 0, 20, 0.01, 'm/s²')}
           {field('damping', tr('角阻尼'), 0, 8, 0.005, 's⁻¹')}
-          <p>
-            {tr('竖直向下为 0°。小角度、无阻尼、固定支点时，')}
-            {n.gravity > 0
-              ? tr('周期约 ') +
-                (2 * Math.PI * Math.sqrt(n.length / 1000 / n.gravity)).toFixed(3) +
-                tr(' s。')
-              : tr('零重力下没有回复力。')}
-          </p>
         </>
       )}
       {n.kind === 'spring' && (
         <>
-          {angle('angle', tr('导向角度'))}
           {field('rest', tr('自然长度'), 5, 600)}
           {field('extension', tr('初始伸长'), -350, 350)}
-          {field('velocity', tr('初速度'), -2500, 2500, 1, 'mm/s')}
-          {field('mass', tr('质量'), 0.05, 5, 0.01, 'kg')}
           {field('stiffness', tr('刚度'), 1, 100, 0.01, 'N/m')}
           {field('damping', tr('阻尼'), 0, 10, 0.001, 'N·s/m')}
-          {field('gravity', tr('重力'), 0, 20, 0.01, 'm/s²')}
-          <p>
-            {tr('无阻尼固有频率')} {(Math.sqrt(n.stiffness / n.mass) / (2 * Math.PI)).toFixed(3)}{' '}
-            {tr('Hz。导向水平向右为 0°，伸长允许负值。')}
-          </p>
         </>
       )}
-      {(n.kind === 'pendulum' || n.kind === 'spring') && <EnergyGraph {...props} />}
-      {n.kind === 'motor' && field('turns', tr('每周期'), -64, 64, 1, tr('圈'))}
+      {n.kind === 'motor' && (
+        <>
+          <FlowerControl scene={s} item={n} set={(v) => patch('turns', v)} />
+          <div className="wk-direction" role="group" aria-label={tr('旋转方向')}>
+            <button
+              aria-pressed={n.turns > 0}
+              onClick={() => {
+                if (n.turns < 0) patch('turns', -n.turns);
+              }}
+            >
+              ↺ {tr('逆时针')}
+            </button>
+            <button
+              aria-pressed={n.turns < 0}
+              onClick={() => {
+                if (n.turns > 0) patch('turns', -n.turns);
+              }}
+            >
+              ↻ {tr('顺时针')}
+            </button>
+          </div>
+          <Field
+            turns
+            label={tr('每16秒')}
+            lo={1}
+            hi={64}
+            value={Math.abs(n.turns)}
+            unit={tr('圈')}
+            change={(v) => patch('turns', Math.sign(n.turns) * v)}
+            preview={(v) =>
+              props.preview(
+                v === undefined
+                  ? undefined
+                  : { op: 'set', id: n.id, patch: { turns: Math.sign(n.turns) * v } },
+              )
+            }
+          />
+        </>
+      )}
       {(n.kind === 'motor' || n.kind === 'gear') && (
         <>
-          {field('r', tr('曲柄长度'), 1, 350)}
-          {angle('phase', tr('初始相位'))}
-          {field('teeth', tr('齿数'), 10, 144, 1, tr('齿'))}
-          {n.kind === 'gear' ? (
+          {field('r', tr('旋臂长度'), 1, 350)}
+          {n.kind === 'gear' && (
             <>
+              {field('teeth', tr('齿数'), 10, 144, 1, tr('齿'))}
               {angle('azimuth', tr('安装方向'))}
               <p>
                 {tr('每周期')} {wheelRates(s.parts).get(n.id)} {tr('圈，齿比决定转速。')}
               </p>
             </>
-          ) : (
-            <p>{tr('正数逆时针，负数顺时针。齿数用于外啮合。')}</p>
           )}
         </>
       )}
@@ -432,14 +506,6 @@ function Controls(props: Props & { n: Item }) {
       )}
       {(n.kind === 'joint' || n.kind === 'rail') &&
         flip('side', [tr('正向装配'), tr('反向装配')], [1, -1], n.side)}
-      {(n.kind === 'pen' || n.kind === 'socket') && (
-        <>
-          {lookup(s, n.on)?.kind === 'joint' && flip('arm', [tr('第一杆'), tr('第二杆')], [0, 1], n.arm)}
-          {field('along', tr('沿杆比例'), -2, 3, 0.01, '×')}
-          {field('offset', tr('法向偏移'), -350, 350)}
-          <p>{tr('0 在起点，1 在末端，超出后沿杆延伸。')}</p>
-        </>
-      )}
       {n.kind === 'pen' && (
         <div className="colors">
           {hues.map((v, i) => (
@@ -448,11 +514,79 @@ function Controls(props: Props & { n: Item }) {
               style={{ background: v }}
               className={n.color === i ? 'chosen' : ''}
               title={tr('颜色 ') + (i + 1)}
+              aria-pressed={n.color === i}
               onClick={() => patch('color', i)}
             />
           ))}
         </div>
       )}
+      {(n.kind === 'pen' || n.kind === 'socket') && (
+        <>
+          <div className="wk-positions" role="group" aria-label={tr('沿杆位置')}>
+            {[0.5, 1, 1.25].map((along, i) => (
+              <button
+                key={along}
+                data-along={along}
+                aria-pressed={n.along === along && !n.offset}
+                onClick={() => send({ op: 'set', id: n.id, patch: { along, offset: 0 } })}
+              >
+                <svg aria-hidden="true" viewBox="0 0 62 16">
+                  <path d="M6 8H46" stroke="currentColor" strokeWidth="3" />
+                  <circle cx="6" cy="8" r="3.5" fill="currentColor" />
+                  {i === 2 && <path d="M46 8H56" stroke="currentColor" strokeDasharray="2 2" />}
+                  <circle
+                    cx={6 + along * 40}
+                    cy="8"
+                    r="5"
+                    fill="#ffbf63"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+                {[tr('中点'), tr('末端'), tr('向外延伸')][i]}
+              </button>
+            ))}
+          </div>
+          {lookup(s, n.on)?.kind === 'joint' && flip('arm', [tr('第一杆'), tr('第二杆')], [0, 1], n.arm)}
+          {field('along', tr('沿杆比例'), -2, 3, 0.01, '×')}
+          {field('offset', tr('侧向偏移'), -350, 350)}
+          <p>{tr('0 在起点，1 在末端，超出后沿杆延伸。')}</p>
+        </>
+      )}
+      {tuning && (
+        <details className="wk-advanced">
+          <summary>{tr('精细调整')}</summary>
+          {n.kind === 'pendulum' && (
+            <>
+              {field('velocity', tr('初角速度'), -1080, 1080, 1, '°/s')}
+              {field('gravity', tr('重力'), 0, 20, 0.01, 'm/s²')}
+              <p>
+                {tr('竖直向下为 0°。小角度、无阻尼、固定支点时，')}
+                {n.gravity > 0
+                  ? tr('周期约 ') +
+                    (2 * Math.PI * Math.sqrt(n.length / 1000 / n.gravity)).toFixed(3) +
+                    tr(' s。')
+                  : tr('零重力下没有回复力。')}
+              </p>
+            </>
+          )}
+          {n.kind === 'spring' && (
+            <>
+              {angle('angle', tr('导向角度'))}
+              {field('velocity', tr('初速度'), -2500, 2500, 1, 'mm/s')}
+              {field('mass', tr('质量'), 0.05, 5, 0.01, 'kg')}
+              {field('gravity', tr('重力'), 0, 20, 0.01, 'm/s²')}
+              <p>
+                {tr('无阻尼固有频率')} {(Math.sqrt(n.stiffness / n.mass) / (2 * Math.PI)).toFixed(3)}{' '}
+                {tr('Hz。导向水平向右为 0°，伸长允许负值。')}
+              </p>
+            </>
+          )}
+          {(n.kind === 'motor' || n.kind === 'gear') && angle('phase', tr('初始相位'))}
+          {n.kind === 'motor' && field('teeth', tr('齿数'), 10, 144, 1, tr('齿'))}
+        </details>
+      )}
+      {(n.kind === 'pendulum' || n.kind === 'spring') && <EnergyGraph {...props} />}
     </section>
   );
 }
@@ -466,6 +600,7 @@ export function Editor(props: Props) {
     key === 'transpose' ? (
       <Field
         label={label}
+        integer
         value={s.settings.transpose}
         lo={-12}
         hi={12}
@@ -493,38 +628,61 @@ export function Editor(props: Props) {
   );
   if (!s.parts.length)
     return (
-      <section className="welcome">
-        <div className="caption">{tr('从零开始')}</div>
-        <h2>{tr('搭一台绘图机')}</h2>
-        {(['motor', 'motor', 'pen'] as const).map((k, i) => (
-          <button key={i} onClick={() => pick(k)}>
-            <Mark name={k} />
-            <span>
-              <b>
-                0{i + 1}　{[tr('放置电机'), tr('串接旋臂'), tr('挂上画笔')][i]}
-              </b>
-              {
-                [
-                  tr('点一下画布定轴，再点一次确定臂长。'),
-                  tr('从第一根曲柄的末端出发，向外延伸。'),
-                  tr('点在第二根曲柄上。按空格开始运动。'),
-                ][i]
-              }
-            </span>
-          </button>
-        ))}
+      <section className="wk-build">
+        <h2>{tr('从一根旋臂开始')}</h2>
+        <p>{tr('先放好旋臂，再在末端装笔。想画得更复杂，可以多接一根。')}</p>
+        <button className="primary" onClick={() => props.addArm('motor')}>
+          <Mark name="plus" />
+          {tr('放入旋臂')}
+        </button>
+        <button className="wk-custom" onClick={() => pick('motor')}>
+          <Mark name="motor" />
+          {tr('自己画')}
+        </button>
       </section>
     );
   if (tab === 0)
     return (
       <>
-        {n && <Controls {...props} n={n} key={n.id} />}
         <List {...props} />
+        {props.group.length ? (
+          <section className="wk-group-actions">
+            <div className="wk-group-head">
+              <strong>
+                {tr('已选')} · {props.group.length}
+              </strong>
+              <button className="link" onClick={props.selectAssembly}>
+                {tr('选中整组')}
+              </button>
+            </div>
+            <div>
+              <button onClick={props.copy}>
+                <Mark name="copy" />
+                {tr('复制所选')}
+              </button>
+              <button onClick={props.remove}>
+                <Mark name="del" />
+                {tr('删除所选')}
+              </button>
+            </div>
+            <p>{tr('点部件增减选择，退出多选后可以单独调参数。')}</p>
+          </section>
+        ) : (
+          n && <Controls {...props} n={n} key={n.id} />
+        )}
       </>
     );
   if (tab === 1)
     return (
       <>
+        <List {...props} pens />
+        {!s.pens.length ? (
+          <p>{penHint}</p>
+        ) : n?.kind === 'pen' ? (
+          <Controls {...props} key={n.id} n={n} />
+        ) : (
+          <p>{tr('选择一个记录点编辑画笔。')}</p>
+        )}
         <div className="caption">{tr('渲染方式')}</div>
         <div className="switch">
           {keys(styles).map((k) => (
@@ -540,14 +698,6 @@ export function Editor(props: Props) {
         <p>{tr(descriptions[s.settings.style])}</p>
         {field('spread', tr('笔幅'))}
         {field('density', tr('密度'))}
-        <List {...props} pens />
-        {!s.pens.length ? (
-          <p>{penHint}</p>
-        ) : n?.kind === 'pen' ? (
-          <Controls {...props} key={n.id} n={n} />
-        ) : (
-          <p>{tr('选择一个记录点编辑画笔。')}</p>
-        )}
       </>
     );
   if (tab === 2)

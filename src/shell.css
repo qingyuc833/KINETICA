@@ -138,9 +138,25 @@
 .ks-sound {
   color: #c4d7dd;
   font-size: 13px;
+  min-height: 40px;
+  min-width: 40px;
+  flex-shrink: 0;
+}
+.ks-sound span {
+  min-width: 72px;
+  text-align: left;
+  line-height: 1.3;
+}
+.ks-sound small {
+  display: block;
+  font-size: 11px;
 }
 .ks-sound[aria-pressed='true'] {
   color: #58efd7;
+}
+footer .ks-sound {
+  min-width: 44px;
+  min-height: 44px;
 }
 .rn-transport .rn-play span,
 footer .run span {
@@ -250,7 +266,7 @@ footer .run span {
     gap: 2px;
   }
   .ks-doc .gallery svg,
-  .ks-local button:not(.rn-abx) svg,
+  .ks-local button:not(.rn-challenges) svg,
   .ks-files button:not(:nth-child(2)) svg {
     display: none;
   }

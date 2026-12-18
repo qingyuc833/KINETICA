@@ -12,4 +12,11 @@ Thumbs.db
 /*-core.cjs
 /index.html
 /workshop.html
+/research.html
 /.nojekyll
+
+# R0 downloads and private scoring data
+/manifest.json
+**/private/manifest.json
+/kinetica-r0-report*.json
+/answers*.json

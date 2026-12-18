@@ -3,6 +3,7 @@ import { Activity, useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Workshop } from './workshop/ui';
 import { Resonance } from './resonance/ui';
+import { Research } from './research/Research';
 import type { Incoming } from './shell';
 import { version } from '../package.json';
 function route() {
@@ -44,8 +45,19 @@ function Kinetica() {
     </>
   );
 }
+function inResearch() {
+  return location.hash === '#research' || (!location.hash && /research\.html$/i.test(location.pathname));
+}
+// Research opens in its own tab. Never start either creative workspace or its
+// audio while answering, and keep their global styles out of the workbench.
+const research = inResearch();
+if (research) {
+  document.getElementById('creator-style')!.remove();
+  document.getElementById('research-style')!.removeAttribute('media');
+}
+window.addEventListener('hashchange', () => {
+  if (inResearch() !== research) location.reload();
+});
 createRoot(document.getElementById('root')!).render(
-  <LanguageProvider>
-    <Kinetica />
-  </LanguageProvider>,
+  <LanguageProvider>{research ? <Research /> : <Kinetica />}</LanguageProvider>,
 );

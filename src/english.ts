@@ -1,5 +1,80 @@
+import { researchEnglish } from './research/english';
+import { workshopEnglish } from './workshop/english';
+
 // The original Chinese labels are the lookup keys. Never translate saved project data.
 export const english: Readonly<Record<string, string>> = {
+  ...researchEnglish,
+  ...workshopEnglish,
+  '这一关弹簧更硬了，能量传得更快。橙色条进入亮区时就定格。':
+    'This stiffer spring transfers energy faster. Freeze as the bar enters the bright zone.',
+  '看右摆的能量占比，试试在 4 秒和 15 秒之间切换。':
+    'Compare the right bob’s share of energy at 4 and 15 seconds.',
+  '看两个末端离得多远。先点 0 秒，再点 12 秒。':
+    'Compare the distance between the tips at 0 and 12 seconds.',
+  起初相距: 'Initial gap',
+  '，此刻相距': ', current gap',
+  '两个摆球都停着。试试向右拨一下，让它们动起来。': 'Both bobs are at rest. Try a push to the right.',
+  '弹簧已断开。两组条件相同，摆球之间不传递能量。':
+    'The spring is off. Both setups are identical. No energy passes between the bobs.',
+  右摆的能量占比: 'Right bob’s share',
+  有弹簧: 'Spring',
+  无弹簧: 'No spring',
+  '，无弹簧': ', no spring',
+  看右摆占比最高时: 'Find peak share',
+  看相距最远时: 'Find widest gap',
+  '拖到 0 就能断开弹簧。拉高数值，看看两球传递能量的节奏怎么变。':
+    'Slide to zero to disconnect the spring. Increase stiffness to change the timing of the energy exchange.',
+  '只改变 B 组第二根杆的起始角度。试试把差距从 0.01° 放大到 1°。':
+    'Change only the second rod in B. Try widening the starting angle difference from 0.01° to 1°.',
+  '初角决定从哪里松手。阻尼越大，摆动衰减得越快。':
+    'The starting angle sets the release point. With more damping, the swings die away faster.',
+  接住能量: 'Catch the energy',
+  '橙球能量到 90% 时，按下定格。': 'Freeze when the orange bob reaches 90%.',
+  '挑战独立运行，退出后可从原时刻继续实验。': 'Your experiment stays paused while you play.',
+  '接住了！': 'Caught it!',
+  时间到了: 'Time’s up',
+  再靠近一点: 'Try again',
+  '橙球拿到 90% 能量时定格': 'Freeze at 90% energy',
+  这一关的最高占比是: 'The orange bob peaked at',
+  '成功抓住了能量转移的瞬间。': 'You caught the transfer!',
+  '这次早了，下次多等一下。': 'Early. Wait a little longer next time.',
+  '这次晚了，试试提前一点。': 'Late. Try freezing a bit earlier.',
+  '按开始，看橙色进度条。它进入右侧亮区时，再按同一个按钮。':
+    'Press Start. When the orange bar enters the bright zone on the right, press the same button again.',
+  橙球能量占比: 'Orange bob’s share',
+  两只摆球通过弹簧交换能量: 'Two bobs exchanging energy through a spring',
+  达标: 'Hits',
+  慢速: 'Slow',
+  定格: 'Freeze',
+  开始: 'Start',
+  再玩一轮: 'Play again',
+  下一关: 'Next stage',
+  慢放最后一秒: 'Slow replay',
+  回看摆球: 'Scrub the last second',
+  '听不出方向？看看提示': 'Need a hint?',
+  '橙球先向左摆，每响一声就换边。': 'Orange starts left and changes sides at each note. ',
+  '橙球先向右摆，每响一声就换边。': 'Orange starts right and changes sides at each note. ',
+  最后两声在: 'The last two notes are at',
+  和: 'and',
+  '。照这个间隔再推一声，会赶在 8.5 秒前吗？': '. At that rate, would the next note come before 8.5 s?',
+  '第九响后，橙球在右侧。': 'After note nine the orange bob is on the right. ',
+  '第九响后，橙球在左侧。': 'After note nine the orange bob is on the left. ',
+  再练错题: 'Retry misses',
+  '听 A、B 的节奏和左右声道，再听 X 像哪一段。每段 3 秒，建议从低音量开始。':
+    'Compare the rhythm and stereo position in A, B and X. Each clip lasts 3 seconds. Start at low volume.',
+  停止连听: 'Stop sequence',
+  '连听 A → B → X': 'Play A → B → X',
+  瓣: 'petals',
+  换个花样: 'Change the petals',
+  '两根旋臂反向转动。每次朝同一方向对齐，笔尖就画到一片花瓣的顶端。':
+    'The arms turn in opposite directions. When they point the same way, the pen reaches a petal tip.',
+  '试着改变第二根旋臂的圈数，看看画笔怎样绕出新图案。':
+    'Change the turns of the second arm to see how the pen traces a new pattern.',
+  '在末端装笔，画出轨迹': 'Add a pen at the tip',
+  '选一朵花，看看它怎么画': 'Pick a flower to see how it works',
+  '也可以点空白处放轴心，再点一次定臂长。':
+    'Or click a blank spot for the pivot, then click again to set the arm length.',
+  '想自己搭？选电机，再点画布上的两个位置。': 'Or choose Motor and click twice on the canvas.',
   // Navigation and files
   自由工坊: 'Workshop',
   共振实验: 'Resonance',
@@ -21,6 +96,50 @@ export const english: Readonly<Record<string, string>> = {
   保存与导出: 'Save and export',
   导出实验: 'Export experiment',
   导出: 'Export',
+  视图: 'View',
+  缩放: 'Zoom',
+  适应画布: 'Fit to canvas',
+  显示方式: 'Display mode',
+  调节弹簧: 'Adjust the spring',
+  改变初角差: 'Set the angle offset',
+  初角与阻尼: 'Angles & damping',
+
+  // Optional listening and prediction exercises
+  小挑战: 'Challenges',
+  研究工作台: 'Research workbench',
+  '出题、评分与分析': 'Design, score and review',
+  听摆猜位置: 'Predict the swing',
+  '看起点，听节拍，猜橙球在哪边。':
+    'Use the starting image and rhythm to predict the orange bob’s side.',
+  '比较三段声音，找出相同的两段。': 'Listen to three clips and find the matching pair.',
+  '每组 4 题。单独练习，不会改变当前实验。': 'Four rounds each. Your experiment stays as you left it.',
+  '8.5 秒时，橙球在哪边？': 'Where is the orange bob at 8.5 s?',
+  '两球由弹簧相连。松手后，橙球每经过一次最低点就响一声。':
+    'A spring connects the bobs. Each time the orange bob crosses its lowest point, you hear a note.',
+  '左球向左拉开，橙球在右侧竖直悬挂。':
+    'The left bob is pulled left. The orange bob hangs straight down on the right.',
+  '右球向右拉开，橙球在左侧竖直悬挂。':
+    'The right bob is pulled right. The orange bob hangs straight down on the left.',
+  起点: 'Start',
+  播放节奏: 'Play rhythm',
+  停止: 'Stop',
+  '响声时刻（秒）': 'Note times in seconds',
+  '无法播放。每条短线代表一声，也可以看节奏作答。': 'Audio unavailable. Each tick marks a note.',
+  虚线左侧: 'Left of the line',
+  虚线右侧: 'Right of the line',
+  猜对了: 'Correct',
+  再看一看: 'Look again',
+  偏左: 'Left by',
+  偏右: 'Right by',
+  第十次经过最低点是在: 'The tenth crossing is at',
+  '到 8.5 秒时，橙球已经越过虚线。': ' By 8.5 s the orange bob has crossed the line again.',
+  '到 8.5 秒时，橙球还没再次越过虚线。': ' At 8.5 s the orange bob has yet to cross again.',
+  你的选择: 'Your choice',
+  左侧: 'Left',
+  右侧: 'Right',
+  答对: 'Score',
+  再试一次: 'Try again',
+  回到实验: 'Finish',
 
   // Resonance
   双生: 'Twins',
@@ -93,7 +212,7 @@ export const english: Readonly<Record<string, string>> = {
   '定位到第 ': 'Jump to ',
   回到合绘: 'Show drawing',
   并排查看: 'Side by side',
-  'B 组移除弹簧，其他条件与 A 组相同。': 'B has the same settings as A without the spring.',
+  '点「平行对照」，看看去掉弹簧的 B 组。': 'Choose Compare to see B without the spring.',
   '设置 B 组第二杆的初角增量。': 'Add this offset to the second rod’s starting angle in B.',
   弹簧刚度: 'Spring stiffness',
   释放条件: 'Release',
@@ -274,8 +393,10 @@ export const english: Readonly<Record<string, string>> = {
   '02　约束和修改': '02   Connect the parts',
   '双杆依次点两根轴和一个铰接点。滑轨依次点驱动轴和滑块位置。齿轮点主动轮曲柄末端，再点安装方向。用杆轴在杆上引出新机构。电机和齿轮须在 16 秒走完整圈。':
     'For a joint, choose two pivots and a hinge. For a rail, pick the drive pivot and the slider. For a gear, click the driving crank tip, then its mounting direction. Pin adds a pivot to a rod. Motors and gears must complete whole turns in 16 s.',
-  '选择工具可拖动端点，按住 Shift 对齐 5 mm 网格。滚轮缩放，F 适应画面。右侧数值框可直接输入，回车提交。双杆若锁死，试试加长两杆。':
-    'Drag endpoints with Select. Hold Shift to snap to 5 mm, scroll to zoom and press F to fit. Type values in the side panel and press Enter. For a locked joint, try longer rods.',
+  '点「视图」调整缩放、网格和智能吸附。也可以用滚轮缩放，按 F 适应画布。选中部件后，可以在数值框里输入参数，回车提交。':
+    'Open View to change zoom, grid and snapping. You can also scroll to zoom or press F to fit. Select a part to edit its values and press Enter to apply.',
+  '用「选择」拖动端点，按住 Shift 对齐 5 mm 网格。双杆若锁死，试试加长两杆。':
+    'Drag endpoints with Select and hold Shift to snap to the 5 mm grid. For a locked joint, try longer rods.',
   '03　观察真实摆动': '03   Watch a swing',
   '选摆锤或弹簧，点支点和释放位置。点画笔装在摆杆或弹簧上，按空格运行。动力学只算 16 秒，按 R 从头重播。选「生长」看落笔过程，选「残影」只留最近的一段。':
     'Choose Pendulum or Spring, then click the pivot and release point. Put a pen on the rod or spring and press Space. The simulation lasts 16 s. Press R to replay. Grow shows the drawing as it forms. Trail keeps only the recent path.',
@@ -691,7 +812,9 @@ export const english: Readonly<Record<string, string>> = {
   '无法解析 JSON。': 'Invalid JSON.',
   未开启: 'Enable sound',
   已静音: 'Muted',
-  点击开启声音: 'Enable sound',
+  声音: 'Sound',
+  声音不可用: 'No audio',
+  等待页面交互: 'Awaiting input',
   声音已开: 'Sound on',
   语言: 'Language',
   切换到中文: 'Switch to Chinese',

@@ -228,10 +228,6 @@ nav button.chosen[data-tool] svg {
     font-size: 12px;
     letter-spacing: 0;
   }
-  .zoom button {
-    width: 25px;
-  }
-  .zoom .pct,
   .hint .pinTools i {
     display: none;
   }
@@ -247,11 +243,6 @@ nav button.chosen[data-tool] svg {
   .effects button {
     padding-inline: 5px;
   }
-  .zoom button[data-option='out'],
-  .zoom button[data-option='in'],
-  .zoom button[data-option='grid'] {
-    display: none;
-  }
   .hint span:first-child {
     font-size: 0;
   }
@@ -260,6 +251,9 @@ nav button.chosen[data-tool] svg {
   }
 }
 @media (max-width: 800px) {
+  .focus .stage {
+    height: auto;
+  }
   nav {
     gap: 0;
   }
@@ -348,14 +342,25 @@ nav button.chosen[data-tool] svg {
   .toast {
     max-width: 90%;
   }
-  .zoom button {
-    width: 24px;
+}
+@media (max-width: 465px) {
+  .stage nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    width: calc(100% - 16px);
+  }
+  .stage nav button {
+    width: 100%;
+    font-size: 12px;
+  }
+  .stage:not(.pure) .space {
+    bottom: 139px;
+  }
+  main:not(.focus) .stage:not(.pure) {
+    height: clamp(426px, calc(100dvh - 192px), max(492px, calc(58dvh + 44px)));
   }
 }
 @media (max-width: 370px) {
-  .zoom button[data-option='grid'] {
-    display: none;
-  }
   .hint button svg {
     display: none;
   }

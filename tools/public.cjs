@@ -22,6 +22,7 @@ async function check(policy) {
     );
     const sound = (state) =>
       page.locator('.ks-sound:visible[data-audio-state="' + state + '"]').waitFor();
+    const volume = page.locator('.ks-sound:visible');
     const toggle = page.locator('.ks-language:visible');
     const lang = () => page.locator('html').getAttribute('lang');
     const english = async () => {
@@ -34,6 +35,7 @@ async function check(policy) {
     await page.goto(url);
     await ready();
     assert.ok((await page.title()).includes('Resonance · ' + version));
+    assert.equal(await volume.getAttribute('aria-pressed'), 'true');
     await english();
     if (policy === 'no-user-gesture-required') {
       await sound('on');
@@ -50,11 +52,17 @@ async function check(policy) {
       await toggle.click();
       assert.equal(await lang(), 'zh-CN');
       assert.equal(await clock.innerText(), '04.00');
-      await page.locator('.ks-sound:visible').click();
+      await volume.click();
       await sound('muted');
       await page.reload();
       await ready();
       assert.equal(await lang(), 'zh-CN');
+      assert.equal(
+        await volume.getAttribute('aria-pressed'),
+        'true',
+        'reload starts with sound enabled',
+      );
+      await volume.click();
       await sound('muted');
       await page.locator('[data-go=workshop]:visible').click();
       await page.locator('main[data-status=ready]').waitFor();
@@ -65,7 +73,7 @@ async function check(policy) {
         await tab.click();
         await english();
       }
-      await page.locator('.ks-sound:visible').click();
+      await volume.click();
       await sound('on');
       await page.locator('[data-go=resonance]:visible').click();
       await ready();
@@ -79,7 +87,7 @@ async function check(policy) {
       await english();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       console.log(
-        'Gesture unlock, animation clock, bilingual controls, saved preferences and mobile layout passed.',
+        'Gesture unlock, animation clock, saved language, page-scoped mute and mobile layout passed.',
       );
     }
     assert.deepEqual(errors, []);

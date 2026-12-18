@@ -1,10 +1,8 @@
 import { type PCM } from '../music';
 import { useLayoutEffect } from 'react';
-const preferenceKey = 'kinetica.sound';
-let wantsAudio = true;
-try {
-  wantsAudio = localStorage.getItem(preferenceKey) !== 'muted';
-} catch {}
+// Shared while navigating the two workspaces, reset on a fresh page load.
+// A suspended browser audio context does not mean the user chose mute.
+let soundEnabled = true;
 
 // A single transport follows AudioContext.currentTime whenever the source is active.
 // New takes crossfade at the same simulated time. PCM comes from the worker.
@@ -19,39 +17,54 @@ export class Transport {
   finite = false;
   speed = 1;
   private notify?: () => void;
+  private failed = false;
   get sound() {
-    return wantsAudio && this.ctx?.state === 'running';
+    return soundEnabled;
   }
-  get waitingForAudio() {
-    return wantsAudio && !this.sound;
+  get audioState() {
+    if (!soundEnabled) return 'muted';
+    if (this.ctx?.state === 'running') return 'on';
+    return this.failed ? 'unavailable' : 'waiting';
+  }
+  private get shouldPlay() {
+    return this.audioState === 'on' && this.playing && !!this.score;
   }
   // A suspended context has a stopped clock. Keep using performance.now()
   // until audio starts, then fade in at the current simulation time.
   private audioChanged = () => {
     if (!this.notify) return;
-    this.sync();
+    if (this.ctx?.state === 'running') this.failed = false;
+    if (this.shouldPlay !== !!this.live) this.sync();
     this.notify();
   };
   private unlock() {
-    if (!wantsAudio || this.sound || typeof AudioContext === 'undefined') return;
-    this.ctx ??= new AudioContext();
-    this.ctx.onstatechange = this.audioChanged;
-    if (this.ctx.state === 'running') this.audioChanged();
-    else void this.ctx.resume().catch(() => this.notify?.());
+    if (!soundEnabled || this.ctx?.state === 'running') return;
+    try {
+      if (!this.ctx || this.ctx.state === 'closed') {
+        this.ctx = new AudioContext();
+        this.ctx.onstatechange = this.audioChanged;
+      }
+      const ctx = this.ctx;
+      if (ctx.state !== 'running') {
+        void ctx.resume().catch(() => {
+          if (ctx !== this.ctx || ctx.state === 'running') return;
+          this.failed = true;
+          this.notify?.();
+        });
+      }
+    } catch {
+      this.failed = true;
+    }
   }
   connect(notify: () => void) {
     this.notify = notify;
     if (this.ctx) this.ctx.onstatechange = this.audioChanged;
-    const enable = (event?: Event) => {
-      if (event?.target instanceof Element && event.target.closest('.ks-sound')) return;
-      try {
-        this.unlock();
-      } catch {
-        /* Explicit retry is available on the sound control. */
-      }
+    const enable = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('.ks-sound')) return;
+      this.unlock();
     };
-    enable();
-    notify();
+    this.unlock();
+    this.audioChanged();
     const events = ['pointerdown', 'touchend', 'keydown', 'click'];
     events.forEach((type) => window.addEventListener(type, enable, true));
     return () => {
@@ -70,7 +83,7 @@ export class Transport {
   private sync(t?: number) {
     const ctx = this.ctx;
     let next: AudioBuffer | undefined;
-    if (this.sound && this.playing && ctx && this.score) {
+    if (this.shouldPlay && ctx && this.score) {
       next = this.cache.get(this.score);
       if (!next) {
         const pcm = this.score;
@@ -83,9 +96,15 @@ export class Transport {
     this.at = t ?? this.time();
     if (this.live && ctx) {
       const { gain, source } = this.live;
-      gain.gain.cancelScheduledValues(ctx.currentTime);
-      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.008);
-      source.stop(ctx.currentTime + 0.055);
+      if (ctx.state === 'running') {
+        gain.gain.cancelScheduledValues(ctx.currentTime);
+        gain.gain.setTargetAtTime(0, ctx.currentTime, 0.008);
+        source.stop(ctx.currentTime + 0.055);
+      } else {
+        // A fade scheduled on a stopped clock would leak into the next resume.
+        gain.disconnect();
+        source.stop();
+      }
       this.live = undefined;
     }
     if (next && ctx) {
@@ -121,18 +140,10 @@ export class Transport {
     this.speed = this.speed === 1 ? 1.5 : this.speed === 1.5 ? 0.5 : 1;
     this.sync(t);
   }
-  mute() {
-    const t = this.time();
-    wantsAudio = !this.sound;
-    try {
-      localStorage.setItem(preferenceKey, wantsAudio ? 'on' : 'muted');
-    } catch {}
-    if (wantsAudio) {
-      if (typeof AudioContext === 'undefined') throw Error('Web Audio unavailable');
-      this.unlock();
-      this.playing = true;
-    }
-    this.sync(this.playing && t >= 16 ? 0 : t);
+  setSound(enabled: boolean) {
+    soundEnabled = enabled;
+    if (enabled) this.unlock();
+    this.audioChanged();
   }
 }
 

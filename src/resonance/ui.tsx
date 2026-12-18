@@ -9,7 +9,11 @@ import { machine, fit, chart, engraving, type Aim, mount } from './paint';
 import { useTrial } from './useTrial';
 import { readDrafts, useDraft } from './drafts';
 import { useAudio } from '../workshop/player';
-import { Blind } from './Blind';
+import { SoundButton } from '../SoundButton';
+import { Challenges } from '../challenge/Challenges';
+import { Settings } from './Settings';
+import { Observation } from './Observation';
+import { distanceLabel } from './metrics';
 
 const titles = { twins: '双生', butterfly: '蝴蝶' };
 const rounded = (v: number) => +v.toFixed(5);
@@ -24,8 +28,6 @@ function save(name: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const units = (v: number) =>
-  v >= 1 ? v.toFixed(3) + ' m' : (v * 1000).toFixed(v < 0.001 ? 4 : 2) + ' mm';
 function Share() {
   const tr = useText();
   return (
@@ -61,62 +63,6 @@ function distribute(
     .forEach((b, j) => (b.textContent = f.total ? share[j].toFixed(1) + '%' : '—'));
   node.querySelectorAll('i').forEach((bar, j) => (bar.style.width = share[j] + '%'));
 }
-function Knob({
-  label,
-  unit,
-  value,
-  min,
-  max,
-  step,
-  commit,
-}: {
-  label: string;
-  unit: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  commit: (v: number) => void;
-}) {
-  const [local, update] = useState<number>();
-  const val = local ?? value;
-  const finish = (v: number) => {
-    update(undefined);
-    if (v !== value) commit(v);
-  };
-  return (
-    <div className="rn-knob">
-      <label>
-        {label}{' '}
-        <span>
-          {+val.toFixed(5)} <small>{unit}</small>
-        </span>
-      </label>
-      <input
-        type="range"
-        aria-label={label}
-        aria-valuetext={val + ' ' + unit}
-        disabled={min >= max}
-        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-        min={min}
-        max={max}
-        step={step}
-        value={val}
-        style={{
-          backgroundImage:
-            'linear-gradient(90deg,#18766d ' + ((val - min) * 100) / (max - min || 1) + '%, #d4d9d0 0)',
-        }}
-        onChange={(e) => update(+e.target.value)}
-        onPointerUp={(e) => finish(+e.currentTarget.value)}
-        onPointerCancel={() => update(undefined)}
-        onKeyUp={(e) => finish(+e.currentTarget.value)}
-        onBlur={(e) => {
-          if (local !== undefined) finish(+e.currentTarget.value);
-        }}
-      />
-    </div>
-  );
-}
 
 export function Resonance({ incoming, deliver }: Inbox) {
   const tr = useText();
@@ -149,7 +95,7 @@ export function Resonance({ incoming, deliver }: Inbox) {
   } = useTrial(s, voice);
   useAudio(clock, refresh);
   const [dialog, open] = useState<'about' | 'export' | ''>('');
-  const [blind, testing] = useState(false);
+  const [challenge, setChallenge] = useState(false);
   const [note, tell] = useState('');
   const stored = useDraft(origin, s, !!r, !!error);
   const [expand, full] = useState(false);
@@ -234,19 +180,13 @@ export function Resonance({ incoming, deliver }: Inbox) {
   function toggle() {
     if (ready) setPlaying(!clock.playing);
   }
-  function sound() {
-    if (!ready) return;
-    try {
-      clock.mute();
-      refresh();
-    } catch {
-      tell(tr('当前浏览器未允许播放声音。'));
-    }
-  }
   function changeVoice(ch: 'A' | 'B') {
     if (!ready) return;
-    if (!clock.sound) sound();
-    if (!clock.sound && !clock.waitingForAudio) return;
+    if (!clock.sound) clock.setSound(true);
+    if (clock.audioState === 'unavailable') {
+      tell(tr('当前浏览器未允许播放声音。'));
+      return;
+    }
     if (ch === voice) {
       if (!clock.playing) setPlaying(true);
       return;
@@ -313,7 +253,7 @@ export function Resonance({ incoming, deliver }: Inbox) {
   useLayoutEffect(() => {
     if (incoming?.space !== 'resonance') return;
     open('');
-    testing(false);
+    setChallenge(false);
     full(false);
     replace(incoming.project, 0, false);
     listen('A');
@@ -355,7 +295,7 @@ export function Resonance({ incoming, deliver }: Inbox) {
   }, [dialog]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (dialog || blind) return;
+      if (dialog || challenge) return;
       if (aim.current) {
         if (e.key === 'Escape') {
           setPlaying(aim.current.playing);
@@ -378,7 +318,10 @@ export function Resonance({ incoming, deliver }: Inbox) {
       if (k === 'escape') full(false);
       if (k === 'r') seek(0, true);
       if (k === 'f') full(!expand);
-      if (k === ' ' && !(e.target instanceof HTMLButtonElement)) {
+      if (
+        k === ' ' &&
+        !(e.target instanceof Element && e.target.closest('button,input,summary,a,select,textarea'))
+      ) {
         e.preventDefault();
         toggle();
       }
@@ -447,7 +390,7 @@ export function Resonance({ incoming, deliver }: Inbox) {
             if (e[j]) e[j].textContent = twins || j === 2 ? v.toFixed(3) : v.toFixed(1) + '°';
           });
         }
-        if (metric.current) metric.current.textContent = units(r!.distance[i]);
+        if (metric.current) metric.current.textContent = distanceLabel(r!.distance[i]);
       }
       request = requestAnimationFrame(paint);
     }
@@ -457,31 +400,9 @@ export function Resonance({ incoming, deliver }: Inbox) {
       cancelAnimationFrame(request);
     };
   }, [r, parallel, count, expand, grab, tr]);
-  const knob = (
-    key: Exclude<keyof Params, 'rig'>,
-    name: string,
-    unit: string,
-    min: number,
-    max: number,
-    step: number,
-  ) => (
-    <Knob
-      key={rig + key}
-      label={name}
-      value={p[key]}
-      unit={unit}
-      min={min}
-      max={max}
-      step={step}
-      commit={(v) => tune(key, v)}
-    />
-  );
   const ended = !clock.playing && clock.time() >= 16;
   const last = s.kicks.at(-1);
   const condition = twins ? tr('移除弹簧') : tr('第二杆初角 +') + s.delta + '°';
-  const caption = twins
-    ? tr('弹簧在两只摆球之间传递能量。点下方的 4 秒和 15 秒，观察能量集中在哪一侧。')
-    : tr('两组双摆只差一个初角。点下方的 0 秒和 12 秒，比较两组末端的距离。');
   const label = twins
     ? [tr('左摆'), tr('右摆'), tr('弹簧'), tr('总能量 / J')]
     : [tr('第一杆'), tr('第二杆'), tr('总能量 / J')];
@@ -499,15 +420,16 @@ export function Resonance({ incoming, deliver }: Inbox) {
         save={() => open('export')}
       >
         <button
-          className="rn-abx"
-          title={tr('四题盲听')}
+          className="rn-challenges"
+          title={tr('小挑战')}
+          aria-haspopup="dialog"
           onClick={() => {
             setPlaying(false);
-            testing(true);
+            setChallenge(true);
           }}
         >
           <Icon id="headphones" />
-          {tr('盲听')}
+          {tr('小挑战')}
         </button>
       </WorkspaceBar>
       <div className="rn-space">
@@ -522,7 +444,7 @@ export function Resonance({ incoming, deliver }: Inbox) {
               {tr('蝴蝶')}
             </button>
           </div>
-          <div className="rn-select rn-mode">
+          <div className="rn-select rn-mode" role="group" aria-label={tr('显示方式')}>
             <button aria-pressed={!parallel} onClick={() => compare(false)}>
               <Icon id="spark" />
               {tr('合绘')}
@@ -638,19 +560,7 @@ export function Resonance({ incoming, deliver }: Inbox) {
             <Icon id={clock.playing ? 'pause' : ended ? 'reset' : 'play'} />
             <span>{clock.playing ? tr('暂停') : ended ? tr('重播') : tr('播放')}</span>
           </button>
-          <button
-            title={clock.sound ? tr('静音') : tr('打开声音')}
-            className="ks-sound"
-            aria-pressed={clock.sound}
-            data-audio-state={clock.sound ? 'on' : clock.waitingForAudio ? 'waiting' : 'muted'}
-            onClick={sound}
-            disabled={!ready}
-          >
-            <Icon id={clock.sound ? 'on' : 'off'} />
-            <span>
-              {clock.sound ? tr('声音已开') : clock.waitingForAudio ? tr('点击开启声音') : tr('已静音')}
-            </span>
-          </button>
+          <SoundButton player={clock} title={tr(clock.sound ? '静音' : '打开声音')} />
           <div className="rn-clock">
             <strong ref={time} /> / 16 s
           </div>
@@ -717,81 +627,25 @@ export function Resonance({ incoming, deliver }: Inbox) {
               </button>
             </div>
           </div>
-          <p>{caption}</p>
-          <div className="rn-moments" ref={moments} role="group" aria-label={tr('定位到观察时刻')}>
-            <span>{tr('跳至')}</span>
-            {(twins ? [0, 4, 8, 15] : [0, 4, 7, 12]).map((n) => (
-              <button
-                key={n}
-                data-at={n}
-                onClick={() => seek(n)}
-                title={tr('定位到第 ') + n + tr(' 秒')}
-              >
-                {n} s
-              </button>
-            ))}
-          </div>
-          <div className="rn-block">
-            <div className="rn-line">
-              <b>{tr('平行对照')}</b>
-              <button className="rn-link" onClick={() => compare(!parallel)}>
-                {parallel ? tr('回到合绘') : tr('并排查看')} <Icon id="arrow" />
-              </button>
-            </div>
-            <p>
-              {twins ? tr('B 组移除弹簧，其他条件与 A 组相同。') : tr('设置 B 组第二杆的初角增量。')}
-            </p>
-            {twins ? (
-              knob('k', tr('弹簧刚度'), 'N/m', 0, 50, 0.1)
-            ) : (
-              <div className="rn-steps">
-                {[0.001, 0.01, 0.1, 1, 5].map((v) => (
-                  <button
-                    key={v}
-                    aria-pressed={s.delta === v}
-                    onClick={() => {
-                      compare(true);
-                      replace({ ...s, delta: v });
-                    }}
-                  >
-                    +{v}°
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="rn-block">
-            <div className="rn-line">
-              <b>{tr('释放条件')}</b>
-              <small>{tr('从静止开始')}</small>
-            </div>
-            {knob('a1', twins ? tr('左摆初角') : tr('第一杆初角'), '°', -180, 180, 1)}
-            {knob('a2', twins ? tr('右摆初角') : tr('第二杆初角'), '°', -180, 180, 1)}
-            {knob('damping', tr('阻尼率'), 's⁻¹', 0, 2, 0.01)}
-            <details>
-              <summary>{tr('杆长、质量与重力')}</summary>
-              {twins && knob('gap', tr('轴距'), 'm', rounded(p.l1 + p.l2 + 0.02), 4, 0.01)}
-              {knob(
-                'l1',
-                twins ? tr('左杆长') : tr('第一杆长'),
-                'm',
-                0.25,
-                twins ? Math.min(1.5, rounded(p.gap - p.l2 - 0.02)) : 1.5,
-                0.01,
-              )}
-              {knob(
-                'l2',
-                twins ? tr('右杆长') : tr('第二杆长'),
-                'm',
-                0.25,
-                twins ? Math.min(1.5, rounded(p.gap - p.l1 - 0.02)) : 1.5,
-                0.01,
-              )}
-              {knob('m1', twins ? tr('左球质量') : tr('第一球质量'), 'kg', 0.25, 3, 0.05)}
-              {knob('m2', twins ? tr('右球质量') : tr('第二球质量'), 'kg', 0.25, 3, 0.05)}
-              {knob('g', tr('重力加速度'), 'm/s²', 0, 20, 0.01)}
-            </details>
-          </div>
+          <Observation
+            trial={r}
+            twins={twins}
+            frame={Math.round(clock.time() * HZ)}
+            playing={clock.playing}
+            moments={moments}
+            go={(t, showBoth) => {
+              if (showBoth || !twins) compare(true);
+              seek(t);
+            }}
+          />
+          <Settings
+            session={s}
+            tune={tune}
+            offset={(delta) => {
+              compare(true);
+              replace({ ...s, delta });
+            }}
+          />
           <div className="rn-block rn-kicks">
             <div className="rn-line">
               <b>
@@ -826,7 +680,7 @@ export function Resonance({ incoming, deliver }: Inbox) {
           <span>240 Hz · 16 s</span>
         </div>
       </div>
-      {blind && <Blind close={() => testing(false)} />}
+      {challenge && <Challenges close={() => setChallenge(false)} />}
       <dialog
         className="rn-dialog"
         ref={panel}

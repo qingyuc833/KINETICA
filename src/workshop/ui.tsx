@@ -1,9 +1,10 @@
-import { useText, useMessage, useProjectName } from '../language';
+import { useLanguage, useText, useMessage, useProjectName } from '../language';
 import { useState, useRef, useEffect, useLayoutEffect, useMemo, type PointerEvent as Ev } from 'react';
 import { Icon } from '../icons';
 import { WorkspaceBar, type Inbox } from '../shell';
 import { KMusic, type PCM } from '../music';
 import { Transport, useAudio } from './player';
+import { SoundButton } from '../SoundButton';
 import {
   type Action,
   type Log,
@@ -13,7 +14,9 @@ import {
   replay,
   lookup,
   fresh,
-  descendants,
+  names,
+  pen,
+  deps,
   partsOf,
   styles,
   blank,
@@ -27,6 +30,24 @@ import { assembly, affected, duplicate, translate, removeSelected } from './sele
 import { hasDynamics, isDynamic } from './model';
 import { example, catalog, labCatalog } from './examples';
 import { Editor, Mark, sections, keys } from './editor';
+import { CanvasView } from './CanvasView';
+import { FlowerStart } from './Flowers';
+import { Builder } from './Builder';
+import { PartGuide } from './PartGuide';
+import { partsGuide, type PartKind } from './partNotes';
+import { RemovalDialog } from './RemovalDialog';
+import { drawOutline, useSketch } from './sketch';
+import {
+  aim,
+  baseAt,
+  canDraw,
+  drawPlacement,
+  missingSupport,
+  needsAnchor,
+  type BaseAction,
+  type Placement,
+  type Point,
+} from './placement';
 import {
   type Tool,
   type Mode,
@@ -48,9 +69,10 @@ import {
 } from './canvas';
 declare const EMBEDDED_WORKER: string;
 type Media = { result: Study; art: string; seal: string };
-type Layer = 'guide' | 'save' | 'gallery' | 'delete' | 'title' | 'new' | null;
+type Layer = 'parts' | 'guide' | 'save' | 'gallery' | 'delete' | 'title' | 'new' | null;
 type Drag = {
   group?: string[];
+  tapped?: string;
   marquee?: XY;
   item?: Item;
   x: number;
@@ -119,6 +141,8 @@ function GalleryPic({ id }: { id: string }) {
 }
 export function Workshop({ incoming, deliver }: Inbox) {
   const tr = useText();
+  const { language } = useLanguage();
+  const toolName = (k: Tool) => tr(k === 'pick' || language === 'en' ? tools[k] : names[k]);
   const describe = useMessage(),
     projectName = useProjectName();
 
@@ -146,24 +170,41 @@ export function Workshop({ incoming, deliver }: Inbox) {
     [tab, panel] = useState(0),
     [mode, display] = useState<Mode>('both'),
     [tool, setTool] = useState<Tool>('pick'),
-    [ids, steps] = useState<string[]>([]);
+    [placement, plan] = useState<Placement>({ ids: [] });
+  const { ids, base: pending } = placement;
+  const staged = useMemo(() => (pending ? apply(current, pending) : current), [current, pending]);
+  const drawing = preview ?? staged;
   const [effect, effectMode] = useState<keyof typeof effects>(transport.playing ? 'grow' : 'still');
   const [group, selectGroup] = useState<string[]>([]),
     [marquee, boxing] = useState(false),
     [snap, magnet] = useState(true);
   const [comparison, freeze] = useState<Study>();
-  const [hover, hovered] = useState<string>('');
+  const [welcome, showWelcome] = useState(false);
+  const [compact, editOnPhone] = useState(false);
   const [view, camera] = useState(initial),
     [grid, dots] = useState(true),
     [focus, isolate] = useState(false);
   const [layer, modal] = useState<Layer>(null),
     [title, rename] = useState(''),
     [tick, refresh] = useState(0);
+  const [demo, demoKind] = useState<PartKind>('motor');
+  const resume = useRef(false);
+  const removed = useRef(new WeakMap<Action, { from: string[]; tab: number; focusId: string }>());
+  const [recovery, recover] = useState<{ action: Action; gone: Item[] }>();
+  useEffect(() => {
+    if (!recovery) return;
+    const id = setTimeout(() => recover(undefined), 7000);
+    return () => clearTimeout(id);
+  }, [recovery]);
   const [revision, resize] = useState(0);
   const playerChange = () => refresh((i) => i + 1);
   useAudio(transport, playerChange);
   const drag = useRef<Drag>(undefined),
     point = useRef<XY>(undefined),
+    cursor = useRef<Point>(undefined),
+    stroke = useRef<{ pointer: number; x: number; y: number }>(undefined),
+    // Store paired adds as standard history/1 actions for file compatibility.
+    paired = useRef(new WeakSet<Action>()),
     needFit = useRef(true);
   const worker = useRef<Worker>(null),
     seq = useRef(0);
@@ -185,7 +226,7 @@ export function Workshop({ incoming, deliver }: Inbox) {
     selectGroup([]);
     boxing(false);
   };
-  function multi(list: string[]) {
+  function multi(list: string[], keepOne = false) {
     if (!list.length) {
       clearGroup();
       select('');
@@ -194,7 +235,7 @@ export function Workshop({ incoming, deliver }: Inbox) {
     pick('pick');
     panel(0);
     select(list[0]);
-    selectGroup(list.length > 1 ? list : []);
+    selectGroup(list.length > 1 || keepOne ? list : []);
     boxing(false);
   }
   function selectAssembly() {
@@ -211,6 +252,7 @@ export function Workshop({ incoming, deliver }: Inbox) {
     boxing(!marquee);
   }
   function setEffect(key: keyof typeof effects) {
+    if (tool !== 'pick') pick('pick');
     effectMode(key);
     if (key !== 'still' && mode === 'seal') showMode('art');
     if (key !== 'still' && (!transport.playing || transport.time() >= 16)) {
@@ -219,13 +261,23 @@ export function Workshop({ incoming, deliver }: Inbox) {
       playerChange();
     }
   }
-  const pick = (t: Tool) => {
-    steps([]);
+  const clearPlacement = () => {
+    stroke.current = undefined;
+    cursor.current = undefined;
     point.current = undefined;
+    plan({ ids: [] });
+  };
+  const pick = (t: Tool) => {
+    clearPlacement();
+    showWelcome(false);
     setTool(t);
-    hovered('');
     boxing(false);
-    if (t !== 'pick') selectGroup([]);
+    if (t !== 'pick') {
+      toCanvas();
+      selectGroup([]);
+      panel(0);
+      scroll.current?.scrollTo(0, 0);
+    }
     if (t === 'pendulum' || t === 'spring') seek(0);
     tell('');
     if (t !== 'pick') {
@@ -253,16 +305,21 @@ export function Workshop({ incoming, deliver }: Inbox) {
   }
   function choose(id: string, extra = false) {
     if (extra) {
-      multi(selection.includes(id) ? selection.filter((x) => x !== id) : [...selection, id]);
+      multi(
+        selection.includes(id) ? selection.filter((x) => x !== id) : [...selection, id],
+        group.length > 0,
+      );
       return;
     }
     clearGroup();
     select(id);
     pick('pick');
-    if (lookup(s, id)?.kind !== 'pen' || tab === 2) panel(0);
+    if (lookup(s, id)?.kind !== 'pen' || tab !== 1) panel(0);
     scroll.current?.scrollTo(0, 0);
   }
   function changeTab(n: number) {
+    if (s.parts.length && free && matchMedia('(max-width:800px)').matches) editOnPhone(true);
+    if (tool !== 'pick') pick('pick');
     if (n !== 0) clearGroup();
     panel(n);
     if ((n === 1 || n === 3) && s.pens.length && lookup(s, selected)?.kind !== 'pen')
@@ -270,7 +327,24 @@ export function Workshop({ incoming, deliver }: Inbox) {
     if (n === 1 && mode === 'parts' && s.pens.length) showMode('both');
     scroll.current?.scrollTo(0, 0);
   }
+  function scrubPart(action?: Action) {
+    if (!action) {
+      draft(undefined);
+      return;
+    }
+    try {
+      const candidate = apply(current, action);
+      if (transport.playing) seek(transport.time());
+      draft(candidate);
+      tell('');
+    } catch (e) {
+      draft(undefined);
+      tell(describe(msg(e)));
+    }
+  }
   function resetMedia() {
+    recover(undefined);
+    draft(undefined);
     seq.current++;
     render(undefined);
     audio(undefined);
@@ -278,30 +352,42 @@ export function Workshop({ incoming, deliver }: Inbox) {
     fail('');
     tell('');
   }
-  function send(a: Action) {
+  function send(a: Action, base?: BaseAction) {
     try {
-      const next = apply(current, a);
+      const next = apply(base ? apply(current, base) : current, a);
+      const additions = base ? [base, a] : [a];
+      if (base) paired.current.add(a);
+      if (tool !== 'pick' && a.op !== 'add') pick('pick');
       if (hasDynamics(next) && a.op === 'set' && isDynamic(lookup(next, a.id)!)) {
         const start = transport.playing;
         transport.seek(0);
         if (!start) playerChange();
         needFit.current = true;
       }
+      if (
+        a.op === 'set' &&
+        ['r', 'along', 'length', 'offset', 'on', 'at', 'a', 'b', 'drive', 'ra', 'rb', 'x', 'y'].some(
+          (k) => k in a.patch,
+        ) &&
+        !drag.current
+      )
+        needFit.current = true;
       let { initial, actions } = log;
       while (
-        actions.length >= 80 ||
-        new TextEncoder().encode(JSON.stringify({ ...log, initial, actions: [...actions, a] })).length >
-          262144
+        actions.length + additions.length > 80 ||
+        new TextEncoder().encode(
+          JSON.stringify({ ...log, initial, actions: [...actions, ...additions] }),
+        ).length > 262144
       ) {
-        initial = apply(initial, actions[0]);
-        actions = actions.slice(1);
+        const count = actions[1] && paired.current.has(actions[1]) ? 2 : 1;
+        initial = actions.slice(0, count).reduce(apply, initial);
+        actions = actions.slice(count);
       }
       if (a.op === 'load' && a.scene.parts.length && a.scene.pens.length === 0) display('parts');
       if (!next.pens.length && (mode === 'art' || mode === 'seal')) display('parts');
-      if (a.op === 'delete') select(next.parts.at(-1)?.id ?? '');
       if (a.op === 'add') choose(a.item.id);
       if (a.op === 'style' && a.patch.style && mode === 'parts' && s.pens.length) display('both');
-      history({ ...log, initial, actions: [...actions, a] });
+      history({ ...log, initial, actions: [...actions, ...additions] });
       redo([]);
       resetMedia();
       return true;
@@ -311,12 +397,17 @@ export function Workshop({ incoming, deliver }: Inbox) {
     }
   }
   function undo(forward = false) {
+    if (ids.length) {
+      cancel();
+      return;
+    }
     const a = forward ? future[0] : log.actions.at(-1);
     if (!a) return;
     clearGroup();
-    const actions = forward ? [...log.actions, a] : log.actions.slice(0, -1),
+    const count = paired.current.has(forward ? future[1] : a) ? 2 : 1;
+    const actions = forward ? [...log.actions, ...future.slice(0, count)] : log.actions.slice(0, -count),
       next = replay({ ...log, actions });
-    redo(forward ? future.slice(1) : [a, ...future]);
+    redo(forward ? future.slice(count) : [...log.actions.slice(-count), ...future]);
     history({ ...log, actions });
     if (a.op === 'load') {
       needFit.current = true;
@@ -324,9 +415,32 @@ export function Workshop({ incoming, deliver }: Inbox) {
       camera(initial());
     }
     if (!next.pens.length) display('parts');
-    select(lookup(next, selected)?.id ?? partsOf(next).at(-1)?.id ?? '');
+    const last = actions.at(-1);
+    const id = forward && last?.op === 'add' ? last.item.id : lookup(next, selected)?.id;
+    select(id ?? partsOf(next).at(-1)?.id ?? '');
+    if (!next.pens.length) panel(0);
+    if (forward && last?.op === 'add' && last.item.kind === 'pen') {
+      display('both');
+      panel(1);
+    }
+    if (a.op === 'set' || a.op === 'add' || a.op === 'delete') needFit.current = true;
+    if (!next.parts.length) editOnPhone(false);
     pick('pick');
+    showWelcome(!next.parts.length);
     resetMedia();
+    const deletion = removed.current.get(a);
+    if (deletion) {
+      if (forward) {
+        finishRemoval(next, deletion.focusId, deletion.tab);
+        recover({ action: a, gone: partsOf(current).filter((n) => !lookup(next, n.id)) });
+      } else {
+        select(deletion.from[0]);
+        if (deletion.from.length > 1) selectGroup(deletion.from);
+        panel(deletion.tab === 1 ? 1 : 0);
+        display(next.pens.length ? 'both' : 'parts');
+        scroll.current?.scrollTo(0, 0);
+      }
+    }
   }
   function load(scene: Scene, imported?: Log) {
     if (imported) {
@@ -335,10 +449,12 @@ export function Workshop({ incoming, deliver }: Inbox) {
       resetMedia();
     } else if (!send({ op: 'load', scene })) return false;
     clearGroup();
+    editOnPhone(false);
     freeze(undefined);
     modal(null);
     panel(0);
     pick(scene.parts.length ? 'pick' : 'motor');
+    showWelcome(!scene.parts.length);
     camera(initial());
     needFit.current = !!scene.parts.length;
     select(
@@ -361,7 +477,7 @@ export function Workshop({ incoming, deliver }: Inbox) {
     return true;
   }
   function copy() {
-    if (group.length) {
+    if (group.length > 1) {
       try {
         const d = duplicate(current, group);
         if (send(d.action)) {
@@ -403,12 +519,61 @@ export function Workshop({ incoming, deliver }: Inbox) {
     }
     send({ op: 'add', item });
   }
+  function explain(kind: PartKind) {
+    demoKind(kind);
+    resume.current = transport.playing;
+    if (resume.current) seek(transport.time());
+    modal('parts');
+  }
+  function closeGuide(use?: PartKind) {
+    modal(null);
+    if (use) {
+      pick(use);
+    } else if (resume.current && !transport.playing && !fault) {
+      transport.toggle();
+      playerChange();
+    }
+    resume.current = false;
+  }
   function remove() {
-    if (!lookup(s, selected)) return;
-    if (group.length || descendants(s, selected).size > 1) modal('delete');
-    else send({ op: 'delete', id: selected });
+    if (tool !== 'pick' || preview || !selection.length || !lookup(current, selected)) return;
+    if (affected(current, selection).size > 1) modal('delete');
+    else commitRemoval();
+  }
+  function commitRemoval(replacement?: Scene) {
+    const action: Action = replacement
+      ? { op: 'load', scene: replacement }
+      : selection.length > 1
+        ? removeSelected(current, selection)
+        : { op: 'delete', id: selected };
+    const next = apply(current, action);
+    const gone = partsOf(current).filter((n) => !lookup(next, n.id));
+    // After removing a part, return to its surviving support. Stay with
+    // the other pens when editing a multi-pen drawing.
+    const parent = gone.flatMap(deps).find((id) => lookup(next, id));
+    const focusId = (tab === 1 ? next.pens[0]?.id : undefined) ?? parent ?? next.parts.at(-1)?.id ?? '';
+    if (!send(action)) return;
+    removed.current.set(action, { from: selection, tab, focusId });
+    finishRemoval(next, focusId, tab);
+    recover({ action, gone });
+  }
+  function finishRemoval(next: Scene, focusId: string, fromTab: number) {
+    modal(null);
+    clearGroup();
+    showWelcome(!next.parts.length);
+    if (!next.parts.length) {
+      toCanvas();
+      if (focus) isolate(false);
+      camera(initial());
+    }
+    if (!next.pens.length) display('parts');
+    select(focusId);
+    panel(fromTab === 1 && lookup(next, focusId)?.kind === 'pen' ? 1 : 0);
+    scroll.current?.scrollTo(0, 0);
+    needFit.current = !!next.parts.length;
   }
   function showMode(m: Mode) {
+    editOnPhone(false);
     pick('pick');
     display(m);
     needFit.current = true;
@@ -453,9 +618,6 @@ export function Workshop({ incoming, deliver }: Inbox) {
         playerChange();
       }
     }
-  }
-  function zoom(factor: number) {
-    camera((v) => ({ ...v, zoom: Math.min(6, Math.max(0.15, v.zoom * factor)) }));
   }
   useLayoutEffect(() => {
     if (transport.finite === dynamic) return;
@@ -503,6 +665,18 @@ export function Workshop({ incoming, deliver }: Inbox) {
       URL.revokeObjectURL(url);
     };
   }, []);
+  const sketch = useSketch(worker, preview);
+  const drawingView = useMemo(() => {
+    const el = bg.current;
+    if (!el || !sketch?.result || !el.clientWidth || !el.clientHeight || drag.current) return view;
+    const b = sketch.result.box;
+    const { to } = projection(el.clientWidth, el.clientHeight, view);
+    const min = to({ x: b.x0, y: b.y1 }),
+      max = to({ x: b.x1, y: b.y0 });
+    return min.x < 0 || min.y < 0 || max.x > el.clientWidth || max.y > el.clientHeight
+      ? frame(b, el.clientWidth, el.clientHeight, 1.18)
+      : view;
+  }, [sketch, view, revision]);
   useEffect(() => {
     const n = ++seq.current;
     const timer = setTimeout(() => worker.current?.postMessage({ seq: n, scene: current }), 40);
@@ -539,7 +713,15 @@ export function Workshop({ incoming, deliver }: Inbox) {
   }, [src]);
   useLayoutEffect(() => {
     const c = bg.current!;
-    backdrop(c, mode, r, view, grid, img?.source === src ? img?.pic : undefined, streaming);
+    backdrop(c, mode, r, drawingView, grid, img?.source === src ? img?.pic : undefined, streaming);
+    if (sketch?.result && mode !== 'seal')
+      drawOutline(
+        c,
+        drawing,
+        sketch.result,
+        drawingView,
+        mode !== 'parts' && drawing.settings.style === 'ink',
+      );
     if (comparison && mode !== 'seal' && r) {
       const ctx = c.getContext('2d')!,
         { to } = projection(c.clientWidth, c.clientHeight, view);
@@ -557,9 +739,9 @@ export function Workshop({ incoming, deliver }: Inbox) {
       }
       ctx.restore();
     }
-  }, [img, mode, r, view, grid, revision, src, streaming, comparison]);
+  }, [img, mode, r, view, grid, revision, src, streaming, comparison, sketch, drawingView, drawing]);
   useLayoutEffect(() => {
-    const at = compile(s),
+    const at = compile(drawing),
       node = document.querySelector('#position'),
       power = document.querySelector('#power-line'),
       energy = document.querySelector<HTMLOutputElement>('#joules');
@@ -567,7 +749,10 @@ export function Workshop({ incoming, deliver }: Inbox) {
       last = NaN,
       previous: XY | undefined;
     function draw() {
-      const t = transport.time();
+      const t =
+        preview && !drag.current && dynamic && s.parts.some((n) => n.id === selected && isDynamic(n))
+          ? 0
+          : transport.time();
       if (t >= 16 && transport.playing && transport.finite) {
         transport.toggle();
         playerChange();
@@ -582,21 +767,37 @@ export function Workshop({ incoming, deliver }: Inbox) {
       try {
         state = at(t);
       } catch {
-        state = partial(s, t);
+        state = partial(drawing, t);
       }
       if (streaming && growth.current) drawGrowth(growth.current, r, view, t, effect, mode);
       live(
         fg.current!,
-        s,
+        drawing,
         state,
         mode,
         r,
         t,
-        view,
-        group.length ? group : selected,
+        drawingView,
+        tool !== 'pick' ? '' : group.length ? group : selected,
         ids,
-        tool === 'pick' ? undefined : point.current,
+        tool !== 'pick',
+        !focus && !transport.playing && !group.length && tool === 'pick' && chosen
+          ? tr(names[chosen.kind]) + ' ' + chosen.id
+          : undefined,
       );
+      if (tool !== 'pick' && free) {
+        const target = cursor.current ? aim(drawing, state, tool, ids, cursor.current, snap) : undefined;
+        drawPlacement(
+          fg.current!,
+          view,
+          drawing,
+          state,
+          tool,
+          ids,
+          target,
+          mode !== 'parts' && s.settings.style === 'ink',
+        );
+      }
       if (indicator.current) indicator.current.style.left = (100 * t) / 16 + '%';
       scrubber.current?.setAttribute('aria-valuenow', t.toFixed(2));
       scrubber.current?.setAttribute('aria-valuetext', t.toFixed(2) + tr(' 秒'));
@@ -611,19 +812,46 @@ export function Workshop({ incoming, deliver }: Inbox) {
     }
     draw();
     return () => cancelAnimationFrame(id);
-  }, [s, mode, r, view, selected, ids, tool, tab, revision, tick, effect, streaming, group, tr]);
+  }, [
+    drawing,
+    mode,
+    r,
+    view,
+    selected,
+    ids,
+    tool,
+    tab,
+    revision,
+    tick,
+    effect,
+    streaming,
+    group,
+    tr,
+    snap,
+    drawingView,
+    dynamic,
+    preview,
+    focus,
+  ]);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (library.visible) return;
+      if (library.visible || layer === 'parts' || layer === 'delete') return;
       if (e.key === 'Escape') {
         if (layer) modal(null);
         else if (drag.current) up(true);
-        else if (tool !== 'pick' || marquee) pick('pick');
+        else if (tool !== 'pick' || marquee) cancel();
         else if (group.length) clearGroup();
+        else if (compact) editOnPhone(false);
         else isolate(false);
         return;
       }
-      if (layer || /INPUT|SELECT|TEXTAREA/.test((e.target as HTMLElement)?.tagName) || drag.current)
+      const input = e.target instanceof HTMLInputElement && e.target.type === 'range';
+      if (
+        layer ||
+        (!input && /INPUT|SELECT|TEXTAREA/.test((e.target as HTMLElement)?.tagName)) ||
+        drag.current ||
+        preview
+      )
         return;
       const k = e.key.toLowerCase();
       if (e.ctrlKey || e.metaKey) {
@@ -645,6 +873,7 @@ export function Workshop({ incoming, deliver }: Inbox) {
         }
         return;
       }
+      if (input) return;
       if (k === ' ' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         toggle();
@@ -654,11 +883,15 @@ export function Workshop({ incoming, deliver }: Inbox) {
       if (k === 'v') pick('pick');
       if (k === 'p') pick('pen');
       if (k === 'r') {
+        pick('pick');
         transport.seek(0);
         if (!transport.playing && !fault && s.parts.length) transport.toggle();
         playerChange();
       }
-      if (k === 'delete') remove();
+      if ((k === 'delete' || k === 'backspace') && tool === 'pick' && free && !marquee && !e.altKey) {
+        e.preventDefault();
+        if (!e.repeat) remove();
+      }
       if (k === 'f') {
         needFit.current = true;
         resize((i) => i + 1);
@@ -676,130 +909,196 @@ export function Workshop({ incoming, deliver }: Inbox) {
     return {
       p: { x: gridSnap(q.x), y: gridSnap(q.y) },
       raw: q,
-      radius: (snap ? 19 : 10) / scale,
+      radius: (e.pointerType === 'touch' ? 22 : snap ? 19 : 10) / scale,
       scale,
     };
   }
-  function down(e: Ev<HTMLCanvasElement>) {
-    if (e.button !== 0 || mode === 'seal') return;
-    const { p, raw, radius } = world(e),
-      t = transport.time(),
-      state = partial(current, t);
-    const hit = free ? near(current, state, raw, radius, tool) : undefined;
-    if (tool === 'pick') {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      const item =
-        hit ?? (free ? lookup(current, bar(current, state, p, radius * 0.65)?.on ?? '') : undefined);
-      if (free && (marquee || (!item && (e.shiftKey || e.ctrlKey)))) {
-        if (transport.playing) seek(t);
-        drag.current = { t, state, view, x: e.clientX, y: e.clientY, marquee: raw };
-        return;
-      }
-      if (item) {
-        if (e.ctrlKey || e.metaKey || e.shiftKey) {
-          choose(item.id, true);
-          return;
-        }
-        if (group.length && group.includes(item.id)) {
-          if (transport.playing) seek(t);
-          drag.current = { t, state, view, x: e.clientX, y: e.clientY, group };
-          return;
-        }
-        choose(item.id);
-        if (hit && isDynamic(hit) && t > 0) {
-          seek(0);
-          tell(tr('已回到起点。拖动末端设置释放位置。'));
-          return;
-        }
-        if (transport.playing) seek(t);
-        if (!hit) return;
-      } else if (free) clearGroup();
-      drag.current = { item: hit, t, state, view, x: e.clientX, y: e.clientY };
-      return;
+  function toCanvas() {
+    editOnPhone(false);
+    if (matchMedia('(max-width: 800px)').matches)
+      requestAnimationFrame(() => fg.current?.closest('main')?.scrollTo(0, 0));
+  }
+  function completed(a: Action, base?: BaseAction) {
+    if (!send(a, base)) return;
+    if (a.op === 'add' && a.item.kind === 'pen') {
+      display('both');
+      panel(1);
+      effectMode('still');
+      needFit.current = true;
+    } else {
+      panel(0);
+      if (!free) display(s.pens.length ? 'both' : 'parts');
     }
+    return true;
+  }
+  function attachPen(id: string) {
+    if (completed({ op: 'add', item: pen(fresh(current, 'P'), id, current.pens.length) }) && !compact)
+      toCanvas();
+  }
+  function pickAnchor(id: string, base?: BaseAction) {
+    if (base) apply(current, base);
+    cursor.current = undefined;
+    point.current = undefined;
+    plan({ ids: [...ids, id], base });
+    showWelcome(false);
+    scroll.current?.scrollTo(0, 0);
+    tell('');
+  }
+  // Shortcuts and manual placement share the same geometry and command history.
+  function addArm(kind: 'motor' | 'pendulum' | 'spring', id?: string, movePen?: string) {
     try {
-      const count =
-        tool === 'joint' ? 2 : ['gear', 'rail', 'motor', 'spring', 'pendulum'].includes(tool) ? 1 : 0;
-      if (ids.length < count) {
-        if (!hit && ['motor', 'spring', 'pendulum'].includes(tool)) {
-          const id = fresh(current);
-          if (send({ op: 'add', item: { kind: 'fixed', x: p.x, y: p.y, id } })) {
-            setTool(tool);
-            steps([id]);
-          }
-          return;
-        }
-        if (!hit || ids.includes(hit.id))
-          throw Error(
-            tool === 'gear' ? tr('请选择电机或齿轮的曲柄末端。') : tr('请选择另一根已存在的轴。'),
-          );
-        steps([...ids, hit.id]);
-        tell('');
-        return;
-      }
-      if (ids.some((x) => !state[x])) {
-        steps([]);
-        throw Error(tr('轴已失效，请重新选择。'));
-      }
-      let target = p;
-      if ((tool === 'pen' || tool === 'socket') && snap) {
-        const part = bar(current, state, raw, radius);
-        if (part) {
-          const host = state[part.on],
-            q = host.tip,
-            b = part.arm ? host.other! : host.base;
-          const v = [0, 0.25, 0.5, 0.75, 1].find(
-            (v) => Math.abs(v - part.u) * Math.hypot(q.x - b.x, q.y - b.y) < radius * 0.53,
-          );
-          if (v !== undefined) target = { x: b.x + (q.x - b.x) * v, y: b.y + (q.y - b.y) * v };
-          else target = raw;
-        }
-      }
-      const a = buildPart(current, state, tool, ids, target, t, radius);
-      if (send(a)) {
-        if (tool === 'pen') {
-          display('both');
-          panel(1);
-          needFit.current = true;
-        } else panel(0);
-      }
+      const base = id ? pending : baseAt(current, { x: 0, y: 0 });
+      const scene = base ? apply(current, base) : current;
+      const t = kind === 'motor' ? transport.time() : 0;
+      const state = partial(scene, t);
+      const parent = id ?? base!.item.id;
+      const q = state[parent];
+      if (!q) throw Error('轴已失效，请重新选择。');
+      const { x, y } = q.tip;
+      const tip =
+        kind === 'pendulum'
+          ? { x: x + 45, y: y - 78 }
+          : kind === 'spring'
+            ? { x: x + 96, y }
+            : id && !base
+              ? { x: x + 48, y: y + 14 }
+              : { x: x - 45, y: y + 60 };
+      const action = buildPart(scene, state, kind, [parent], tip, t, 0);
+      const host = lookup(scene, parent);
+      if (
+        action.op === 'add' &&
+        action.item.kind === 'motor' &&
+        host?.kind === 'motor' &&
+        host.turns < 0
+      )
+        action.item.turns = 4;
+      if (movePen && action.op === 'add') {
+        const added = apply(scene, action);
+        const next = apply(added, { op: 'set', id: movePen, patch: { on: action.item.id, arm: 0 } });
+        if (!send({ op: 'load', scene: next })) return;
+        choose(action.item.id);
+        if (!free) display('both');
+        effectMode('still');
+      } else if (!completed(action, base)) return;
+      seek(t);
+      needFit.current = true;
+      if (!compact) toCanvas();
+      return true;
     } catch (e) {
       tell(describe(msg(e)));
     }
   }
-  function move(e: Ev<HTMLCanvasElement>) {
-    const d = drag.current,
-      { p, raw, scale, radius } = world(e, d?.view);
-    point.current = p;
-    if (!d) {
-      if (tool !== 'pick' && snap) {
-        const state = partial(current, transport.time());
-        const item = near(current, state, raw, radius, tool);
-        let tag = '';
-        if (tool === 'pen' || tool === 'socket') {
-          const part = bar(current, state, raw, radius);
-          if (part) {
-            const host = state[part.on],
-              q = host.tip,
-              b = part.arm ? host.other! : host.base;
-            const v =
-              [0, 0.25, 0.5, 0.75, 1].find(
-                (v) => Math.abs(v - part.u) * Math.hypot(q.x - b.x, q.y - b.y) < radius * 0.53,
-              ) ?? part.u;
-            tag = part.on + ' · ' + Math.round(v * 100) + '%';
-            point.current = { x: b.x + (q.x - b.x) * v, y: b.y + (q.y - b.y) * v };
-          }
-        } else if (item && ids.length < hint[tool].length - 1 && !ids.includes(item.id)) {
-          point.current = position(state, item);
-          tag = item.id;
+  function place(e: Ev<HTMLCanvasElement>) {
+    const pointer = world(e);
+    const t = transport.time(),
+      state = partial(staged, t);
+    const target = aim(staged, state, tool, ids, pointer, snap);
+    try {
+      if (needsAnchor(tool, ids)) {
+        const base = !target.anchor && canDraw(tool) ? baseAt(current, target.tip) : undefined;
+        const id = target.anchor ?? base?.item.id;
+        if (!id)
+          throw Error(tool === 'gear' ? '请选择电机或齿轮的曲柄末端。' : '请选择另一根已存在的轴。');
+        pickAnchor(id, base);
+        if (canDraw(tool)) {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          stroke.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY };
         }
-        hovered(tag);
+        return;
+      }
+      if (ids.some((id) => !state[id])) {
+        clearPlacement();
+        throw Error('轴已失效，请重新选择。');
+      }
+      if (target.invalid && !target.note) throw Error('在杆身或末端点一下才能安装。');
+      const action = buildPart(staged, state, tool, ids, target.tip, t, pointer.radius, target.mount);
+      completed(action, pending);
+    } catch (e) {
+      tell(describe(msg(e)));
+    }
+  }
+  function finishStroke(e: Ev<HTMLCanvasElement>, cancel = false) {
+    const start = stroke.current;
+    if (!start || start.pointer !== e.pointerId) return;
+    stroke.current = undefined;
+    const b = e.currentTarget.getBoundingClientRect();
+    if (
+      cancel ||
+      e.clientX < b.left ||
+      e.clientX > b.right ||
+      e.clientY < b.top ||
+      e.clientY > b.bottom
+    ) {
+      clearPlacement();
+      return;
+    }
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) >= (e.pointerType === 'touch' ? 12 : 7))
+      place(e);
+    else {
+      cursor.current = undefined;
+      point.current = undefined;
+    }
+  }
+  function down(e: Ev<HTMLCanvasElement>) {
+    if (!e.isPrimary || e.button !== 0 || mode === 'seal' || stroke.current) return;
+    if (tool !== 'pick') {
+      place(e);
+      return;
+    }
+    const { p, raw, radius } = world(e),
+      t = transport.time(),
+      state = partial(current, t);
+    const hit = free ? near(current, state, raw, radius, tool, selected) : undefined;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const item =
+      hit ?? (free ? lookup(current, bar(current, state, p, radius * 0.65)?.on ?? '') : undefined);
+    if (free && (marquee || (!item && (e.shiftKey || e.ctrlKey)))) {
+      if (transport.playing) seek(t);
+      drag.current = { t, state, view, x: e.clientX, y: e.clientY, marquee: raw };
+      return;
+    }
+    if (item) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) {
+        choose(item.id, true);
+        return;
+      }
+      if (group.length) {
+        if (!group.includes(item.id)) {
+          choose(item.id, true);
+          return;
+        }
+        if (transport.playing) seek(t);
+        drag.current = { t, state, view, x: e.clientX, y: e.clientY, group, tapped: item.id };
+        return;
+      }
+      choose(item.id);
+      if (hit && isDynamic(hit) && t > 0) {
+        seek(0);
+        drag.current = { item: hit, t: 0, state: partial(current, 0), view, x: e.clientX, y: e.clientY };
+        tell(tr('已回到起点。拖动末端设置释放位置。'));
+        return;
+      }
+      if (transport.playing) seek(t);
+      if (!hit) return;
+    } else if (free) clearGroup();
+    drag.current = { item: hit, t, state, view, x: e.clientX, y: e.clientY };
+  }
+  function move(e: Ev<HTMLCanvasElement>) {
+    if (!e.isPrimary) return;
+    const d = drag.current,
+      pointer = world(e, d?.view),
+      { p, raw, scale } = pointer;
+    if (!d) {
+      if (tool !== 'pick') {
+        point.current = p;
+        cursor.current = pointer;
       }
       return;
     }
+    point.current = p;
     const dx = e.clientX - d.x,
       dy = e.clientY - d.y;
-    if (Math.hypot(dx, dy) < 2 && !d.action) return;
+    if (Math.hypot(dx, dy) < (e.pointerType === 'touch' ? 6 : 2) && !d.action && !d.marquee) return;
     if (d.marquee) {
       const box = rubber.current!,
         rect = e.currentTarget.getBoundingClientRect();
@@ -814,6 +1113,7 @@ export function Workshop({ incoming, deliver }: Inbox) {
       return;
     }
     if (d.group) {
+      d.tapped = undefined;
       try {
         const step = (v: number) => (e.shiftKey ? Math.round(v / 5) * 5 : round(v));
         const a = translate(current, d.group, step(dx / scale), step(-dy / scale));
@@ -821,6 +1121,8 @@ export function Workshop({ incoming, deliver }: Inbox) {
         d.action = a;
         tell('');
       } catch (e) {
+        d.action = undefined;
+        draft(undefined);
         tell(describe(msg(e)));
       }
       return;
@@ -836,13 +1138,14 @@ export function Workshop({ incoming, deliver }: Inbox) {
       d.action = a;
       tell('');
     } catch (e) {
+      d.action = undefined;
+      draft(undefined);
       tell(describe(msg(e)));
     }
   }
   function up(cancel = false) {
     const d = drag.current,
       action = d?.action;
-    drag.current = undefined;
     if (rubber.current) rubber.current.style.display = 'none';
     if (!cancel && d?.marquee && point.current) {
       const a = d.marquee,
@@ -859,6 +1162,8 @@ export function Workshop({ incoming, deliver }: Inbox) {
     }
     draft(undefined);
     if (!cancel && action) send(action);
+    if (!cancel && d?.tapped) choose(d.tapped, true);
+    drag.current = undefined;
   }
   useLayoutEffect(() => {
     if (incoming?.space !== 'workshop') return;
@@ -886,14 +1191,61 @@ export function Workshop({ incoming, deliver }: Inbox) {
     </button>
   );
   const ready = !!r?.tracks.length;
+  function explainSilence() {
+    if (transport.audioState === 'unavailable') tell(tr('当前浏览器未允许播放声音。'));
+    else if (!s.pens.length) tell(tr('装上画笔，再按播放就能听到声音。'));
+    else if (s.pens.every((p) => p.level === 0)) tell(tr('画笔音量都是 0，请在「合奏」里调高音量。'));
+    else if (r && !r.score.notes.length) tell(tr('这条轨迹没有产生音符，试试移动笔尖。'));
+  }
   const fitting = () => {
     needFit.current = true;
     resize((i) => i + 1);
   };
-  const active = !!log.actions.length;
+  const active = !!log.actions.length || !!ids.length;
+  const chosen = lookup(s, selected);
+  const showParts = () => explain(tool !== 'pick' ? tool : (chosen?.kind ?? 'motor'));
+  const partsButton = (
+    <button className="wk-parts-entry" aria-haspopup="dialog" onClick={showParts}>
+      <Icon id="book" />
+      {tr('认识部件')}
+    </button>
+  );
+  const showStart = !s.parts.length && welcome && !marquee && !ids.length;
+  const missing = missingSupport(s, tool, ids);
+  const prepare = () => {
+    if (addArm('motor', current.parts.find((n) => n.kind === 'fixed')?.id)) pick(tool);
+  };
+  const quick = free && !!chosen && !marquee && !group.length && !s.pens.length && tool === 'pick';
+  const back = () => {
+    cursor.current = undefined;
+    point.current = undefined;
+    plan({ ids: ids.slice(0, -1) });
+    tell('');
+  };
+  const cancel = () => {
+    pick('pick');
+    showWelcome(!current.parts.length);
+  };
+  const openEditor = () => {
+    changeTab(0);
+    if (focus) isolate(false);
+    scroll.current?.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      const section = scroll.current?.querySelector<HTMLElement>('.params');
+      section?.focus({ preventScroll: true });
+      if (section && scroll.current) {
+        const grid = scroll.current;
+        grid.scrollTop = Math.max(
+          0,
+          section.getBoundingClientRect().top - grid.getBoundingClientRect().top + grid.scrollTop,
+        );
+      }
+    });
+  };
   return (
     <main
-      className={focus ? 'focus' : ''}
+      className={focus ? 'focus' : compact && free && s.parts.length ? 'wk-compact' : ''}
+      data-preview={preview ? (sketch?.result ? 'outline' : 'pose') : undefined}
       data-status={fault ? 'invalid' : r ? 'ready' : 'working'}
       data-audio={pcm ? 'ready' : 'waiting'}
     >
@@ -905,6 +1257,7 @@ export function Workshop({ incoming, deliver }: Inbox) {
         save={() => modal('save')}
         documentTools={
           <>
+            {partsButton}
             <button className="gallery" onClick={() => modal('gallery')} title={tr('切换样例')}>
               <Mark name="list" />
               {tr('示例')}
@@ -953,6 +1306,25 @@ export function Workshop({ incoming, deliver }: Inbox) {
             mode === 'seal' ? paper.ink : mode === 'parts' ? paper.silk : paper[s.settings.style],
         }}
       >
+        {compact && (
+          <div className="wk-editbar">
+            <button onClick={toCanvas}>
+              <Mark name="down" />
+              {tr('回到搭建')}
+            </button>
+            <button disabled={!active} aria-label={tr('撤销 Ctrl+Z')} onClick={() => undo()}>
+              <Icon id="undo" />
+            </button>
+            <button
+              className="redo"
+              disabled={!future.length}
+              aria-label={tr('重做 Ctrl+Y')}
+              onClick={() => undo(true)}
+            >
+              <Icon id="undo" />
+            </button>
+          </div>
+        )}
         <div className="stageTop">
           <div className="modes">
             {keys(modes).map((m) => (
@@ -980,48 +1352,21 @@ export function Workshop({ incoming, deliver }: Inbox) {
             ))}
           </div>
           <div className="zoom">
-            {free && (
-              <button
-                title={tr('智能吸附')}
-                className={snap ? 'on' : ''}
-                aria-pressed={snap}
-                onClick={() => magnet(!snap)}
-              >
-                <Mark name="magnet" />
-              </button>
-            )}
-            {free && (
-              <button
-                data-option="grid"
-                title={tr('网格')}
-                className={grid ? 'on' : ''}
-                onClick={() => dots(!grid)}
-              >
-                <Mark name="grid" />
-              </button>
-            )}
             {mode !== 'seal' && (
-              <>
-                <button data-option="out" title={tr('缩小')} onClick={() => zoom(0.85)}>
-                  <Mark name="minus" />
-                </button>
-                <button
-                  className="pct"
-                  title={tr('还原缩放')}
-                  onClick={() => camera({ ...view, zoom: 1 })}
-                >
-                  {Math.round(view.zoom * 100)}%
-                </button>
-                <button data-option="in" title={tr('放大')} onClick={() => zoom(1 / 0.85)}>
-                  <Mark name="plus" />
-                </button>
-                <button title={tr('适应画布 F')} onClick={fitting}>
-                  <Mark name="fit" />
-                </button>
-              </>
+              <CanvasView
+                zoom={view.zoom}
+                onZoom={(zoom) => camera({ ...view, zoom })}
+                fit={s.parts.length ? fitting : undefined}
+                editing={free ? { grid, snap, dots, magnet } : undefined}
+              />
             )}
-            <button title={focus ? tr('退出专注') : tr('专注模式')} onClick={() => isolate(!focus)}>
+            <button
+              className="view-focus"
+              title={focus ? tr('退出专注') : tr('专注模式')}
+              onClick={() => isolate(!focus)}
+            >
               <Icon id={focus ? 'shrink' : 'expand'} />
+              <span>{focus ? tr('退出专注') : tr('专注模式')}</span>
             </button>
           </div>
         </div>
@@ -1030,13 +1375,14 @@ export function Workshop({ incoming, deliver }: Inbox) {
             {keys(tools).map((k) => (
               <button
                 key={k}
-                title={tr(hint[k][0])}
+                title={k === 'pick' ? tr(hint[k][0]) : tr(partsGuide[k].role) + ' ' + tr(hint[k][0])}
+                aria-pressed={tool === k && !marquee}
                 data-tool={k}
                 className={tool === k && !marquee ? 'chosen' : ''}
                 onClick={() => pick(k)}
               >
                 <Mark name={k} />
-                {tr(tools[k])}
+                {toolName(k)}
               </button>
             ))}
           </nav>
@@ -1048,6 +1394,7 @@ export function Workshop({ incoming, deliver }: Inbox) {
           <canvas
             id="drawing"
             aria-label={tr('运动机构画布')}
+            aria-describedby="wk-hint"
             ref={fg}
             style={{
               cursor: marquee || tool !== 'pick' ? 'crosshair' : mode === 'seal' ? 'default' : 'grab',
@@ -1055,18 +1402,36 @@ export function Workshop({ incoming, deliver }: Inbox) {
             onPointerDown={down}
             onPointerMove={move}
             onPointerLeave={() => {
-              if (!drag.current) {
+              if (!drag.current && !stroke.current) {
                 point.current = undefined;
-                hovered('');
+                cursor.current = undefined;
               }
             }}
             onPointerUp={(e) => {
+              if (!e.isPrimary) return;
+              if (stroke.current) {
+                finishStroke(e);
+                return;
+              }
               if (drag.current?.marquee) point.current = world(e).raw;
               up();
             }}
-            onPointerCancel={() => up(true)}
+            onPointerCancel={(e) => {
+              if (e.isPrimary) {
+                finishStroke(e, true);
+                up(true);
+              }
+            }}
+            onLostPointerCapture={(e) => {
+              if (e.isPrimary) {
+                finishStroke(e, true);
+                if (drag.current) up(true);
+              }
+            }}
             onWheel={(e) => {
-              if (mode === 'seal' || drag.current) return;
+              if (mode === 'seal' || drag.current || stroke.current) return;
+              point.current = undefined;
+              cursor.current = undefined;
               const b = e.currentTarget.getBoundingClientRect(),
                 p = { x: e.clientX - b.left, y: e.clientY - b.top };
               camera((v) => {
@@ -1080,11 +1445,28 @@ export function Workshop({ incoming, deliver }: Inbox) {
               });
             }}
           />
-          {!s.parts.length && (
+          {showStart && (
             <div className="ghost">
-              <Mark name="motor" />
-              <strong>{tr('在这里，放下第一根轴')}</strong>
-              <span>{tr('选择电机工具，依次点击轴心和曲柄末端')}</span>
+              <strong>{tr('从一根旋臂开始')}</strong>
+              <div className="wk-entry">
+                <button data-start="arm" onClick={() => addArm('motor')}>
+                  <Mark name="plus" />
+                  {tr('放入旋臂')}
+                </button>
+                <button data-start="draw" onClick={() => pick('motor')}>
+                  <Mark name="motor" />
+                  {tr('自己画')}
+                </button>
+                {partsButton}
+              </div>
+              <span>{tr('或选一朵花，拆开看看')}</span>
+              <FlowerStart
+                start={(starter) => {
+                  if (!load({ ...s, parts: starter.parts, pens: starter.pens })) return;
+                  select('C');
+                  effectMode('still');
+                }}
+              />
             </div>
           )}
         </div>
@@ -1109,29 +1491,80 @@ export function Workshop({ incoming, deliver }: Inbox) {
             </button>
           </div>
         )}
-        <div className="hint">
-          <span>
+        <div className={'hint' + (tool !== 'pick' ? ' wk-placing' : '')}>
+          <span id="wk-hint" aria-live="polite">
             {free ? (
-              <>
-                <button
-                  className={marquee ? 'markBox' : ''}
-                  data-option="box"
-                  title={tr('框选 B')}
-                  onClick={boxTool}
-                >
-                  <Mark name="box" />
-                  {tr('框选')}
-                </button>
-                <b>{hover ? tr('吸附 ') + hover : marquee ? tr('框选') : tr(tools[tool])}</b>
-                {marquee
-                  ? tr('拖出选框，选中轴与笔尖')
-                  : group.length
-                    ? tr('拖动已选定轴移动整组')
-                    : tool === 'pick'
-                      ? tr('拖动轴或笔尖 · G 选整组 · F 适应')
-                      : tr(hint[tool][ids.length] ?? hint[tool][0])}
-                {tool !== 'pick' && <button onClick={() => pick('pick')}>{tr('取消 Esc')}</button>}
-              </>
+              tool !== 'pick' ? (
+                <>
+                  <button className="wk-explain-tool" onClick={() => explain(tool)} title={tr('看演示')}>
+                    <b>
+                      {toolName(tool)} {ids.length + 1}/{hint[tool].length}
+                    </b>
+                    <Icon id="help" />
+                  </button>
+                  {missing ? (
+                    <button className="wk-task" onClick={prepare}>
+                      {tr('先加一根旋臂')}
+                    </button>
+                  ) : (
+                    <span className="wk-task">{tr(hint[tool][ids.length])}</span>
+                  )}
+                  {ids.length > 0 && (
+                    <button className="wk-back" title={tr('上一步')} onClick={back}>
+                      <Icon id="undo" />
+                    </button>
+                  )}
+                  <button className="wk-cancel" title={tr('取消 Esc')} onClick={cancel}>
+                    {tr('取消')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    className={marquee ? 'markBox' : ''}
+                    data-option="box"
+                    title={tr('框选 B')}
+                    onClick={boxTool}
+                  >
+                    <Mark name="box" />
+                    {tr('框选')}
+                  </button>
+                  {chosen && !marquee && !group.length ? (
+                    <>
+                      <button className="wk-edit" onClick={openEditor}>
+                        {tr('编辑')} {tr(names[chosen.kind])} {chosen.id}
+                        <Mark name="down" />
+                      </button>
+                      <button
+                        className="wk-stage-copy"
+                        onClick={copy}
+                        title={tr('复制部件') + ' · Ctrl+D'}
+                      >
+                        <Mark name="copy" />
+                        {tr('复制')}
+                      </button>
+                      <button
+                        className="wk-stage-delete"
+                        onClick={remove}
+                        title={tr('删除部件') + ' · Delete'}
+                        aria-label={tr('删除') + ' ' + tr(names[chosen.kind]) + ' ' + chosen.id}
+                      >
+                        <Mark name="del" />
+                        {tr('删除')}
+                      </button>
+                    </>
+                  ) : (
+                    <b>{marquee ? tr('框选') : toolName(tool)}</b>
+                  )}
+                  <span className="wk-pick-help">
+                    {marquee
+                      ? tr('拖出选框，选中轴与笔尖')
+                      : group.length
+                        ? tr('拖动已选定轴移动整组')
+                        : tr('拖端点调整，拖空白处平移')}
+                  </span>
+                </>
+              )
             ) : (
               <>
                 <b>{mode === 'seal' ? tr('运动签名') : tr(styles[s.settings.style])}</b>
@@ -1139,6 +1572,18 @@ export function Workshop({ incoming, deliver }: Inbox) {
               </>
             )}
           </span>
+          {quick && (
+            <span className="wk-quick">
+              <button data-quick="motor" onClick={() => addArm('motor', chosen.id)}>
+                {tr(chosen.kind === 'fixed' || chosen.kind === 'socket' ? '接上旋臂' : '再接旋臂')}
+              </button>
+              {chosen.kind !== 'fixed' && chosen.kind !== 'socket' && (
+                <button data-quick="pen" onClick={() => attachPen(chosen.id)}>
+                  {tr('末端装笔')}
+                </button>
+              )}
+            </span>
+          )}
           <span className="pinTools">
             {comparison && <button onClick={revert}>{tr('恢复原稿')}</button>}
             <button
@@ -1150,7 +1595,15 @@ export function Workshop({ incoming, deliver }: Inbox) {
               <Mark name="checkpoint" />
               {comparison ? tr('移除对照') : tr('轨迹留底')}
             </button>
-            <i>{!r && !fault ? tr('计算中…') : dynamic ? tr('单次 · 16 s') : tr('循环 · 16 s')}</i>
+            <i>
+              {preview
+                ? tr('预览')
+                : !r && !fault
+                  ? tr('计算中…')
+                  : dynamic
+                    ? tr('单次 · 16 s')
+                    : tr('循环 · 16 s')}
+            </i>
           </span>
         </div>
       </div>
@@ -1175,31 +1628,11 @@ export function Workshop({ incoming, deliver }: Inbox) {
             {transport.playing ? tr('暂停') : transport.time() >= 16 ? tr('重播') : tr('播放')}
           </span>
         </button>
-        <button
-          title={transport.sound ? tr('关闭声音') : tr('开启声音')}
-          className="ks-sound"
-          aria-pressed={transport.sound}
-          data-audio-state={transport.sound ? 'on' : transport.waitingForAudio ? 'waiting' : 'muted'}
-          disabled={!ready}
-          onClick={() => {
-            pick('pick');
-            try {
-              transport.mute();
-            } catch {
-              tell(tr('当前浏览器未允许播放声音。'));
-            }
-            playerChange();
-          }}
-        >
-          <Icon id={transport.sound ? 'on' : 'off'} />
-          <span>
-            {transport.sound
-              ? tr('声音已开')
-              : transport.waitingForAudio
-                ? tr('点击开启声音')
-                : tr('已静音')}
-          </span>
-        </button>
+        <SoundButton
+          player={transport}
+          title={tr(transport.sound ? '关闭声音' : '开启声音')}
+          onEnable={explainSilence}
+        />
         <div className="clock">
           <b ref={elapsed}>00.00</b> / 16 s
         </div>
@@ -1278,35 +1711,67 @@ export function Workshop({ incoming, deliver }: Inbox) {
             </button>
           ))}
         </div>
+        <button className="wk-return" onClick={toCanvas}>
+          <Mark name="down" />
+          {tr('回到画布')}
+        </button>
         <div className="scroll" ref={scroll}>
-          <Editor
-            {...{
-              s,
-              r,
-              selected,
-              tab,
-              choose,
-              send,
-              remove,
-              copy,
-              seek,
-              pick,
-              join,
-              group,
-              contrast,
-              original: comparison,
-            }}
-          />
+          {tool !== 'pick' ? (
+            <Builder
+              scene={current}
+              {...{ tool, ids, back, cancel, addArm, prepare, explain }}
+              anchor={(id) => {
+                pickAnchor(id);
+                toCanvas();
+              }}
+              mount={(id, u) => {
+                const item: Item =
+                  tool === 'pen'
+                    ? pen(fresh(current, 'P'), id, current.pens.length, u)
+                    : { id: fresh(current), kind: 'socket', on: id, arm: 0, along: u, offset: 0 };
+                if (completed({ op: 'add', item })) toCanvas();
+              }}
+            />
+          ) : (
+            <Editor
+              attachPen={attachPen}
+              addArm={addArm}
+              preview={scrubPart}
+              explain={explain}
+              selectAssembly={selectAssembly}
+              toggleGroup={() => (group.length ? clearGroup() : multi(selection, true))}
+              {...{
+                s: drag.current ? s : current,
+                r: media?.result,
+                selected,
+                tab,
+                choose,
+                send,
+                remove,
+                copy,
+                seek,
+                pick,
+                join,
+                group,
+                contrast,
+                original: comparison,
+              }}
+            />
+          )}
         </div>
         <div className="line">
           <span className={fault ? 'bad' : !r ? 'pending' : ''} />
-          {fault
-            ? tr('装配失败')
-            : !r
-              ? tr('检查中')
-              : s.parts.length
-                ? tr('已检查 16 秒')
-                : tr('等待搭建')}
+          {preview
+            ? sketch?.error
+              ? tr('预览失败')
+              : tr('预览中，松开应用')
+            : fault
+              ? tr('装配失败')
+              : !r
+                ? tr('检查中')
+                : s.parts.length
+                  ? tr('已检查 16 秒')
+                  : tr('等待搭建')}
           <button
             className={'local-state ' + (library.warning ? 'warning' : '')}
             title={tr(library.detail)}
@@ -1317,7 +1782,24 @@ export function Workshop({ incoming, deliver }: Inbox) {
         </div>
       </aside>
       <Library library={library} />
-      {layer && (
+      {layer === 'parts' && (
+        <PartGuide
+          initial={demo}
+          building={tool !== 'pick' && !showStart}
+          pending={!!ids.length}
+          close={() => closeGuide()}
+          start={closeGuide}
+        />
+      )}
+      {layer === 'delete' && (
+        <RemovalDialog
+          scene={current}
+          ids={selection}
+          close={() => modal(null)}
+          confirm={commitRemoval}
+        />
+      )}
+      {layer && layer !== 'delete' && layer !== 'parts' && (
         <div
           className="shade"
           onPointerDown={(e) => {
@@ -1331,7 +1813,6 @@ export function Workshop({ incoming, deliver }: Inbox) {
                   guide: tr('快速指南'),
                   save: tr('保存与导出'),
                   gallery: tr('实验作品'),
-                  delete: tr('一并删除关联部件？'),
                   title: tr('作品名称'),
                   new: tr('新建'),
                 }[layer]
@@ -1350,27 +1831,6 @@ export function Workshop({ incoming, deliver }: Inbox) {
                 <input value={title} autoFocus maxLength={36} onChange={(e) => rename(e.target.value)} />
                 <button className="primary">{tr('保存')}</button>
               </form>
-            )}
-            {layer === 'delete' && (
-              <>
-                <p>
-                  {tr('会移除')} {Array.from(affected(s, selection)).join(tr('、'))}
-                  {tr('。删除后可以撤销。')}
-                </p>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    if (group.length) {
-                      send(removeSelected(s, group));
-                      select('');
-                      clearGroup();
-                    } else send({ op: 'delete', id: selected });
-                    modal(null);
-                  }}
-                >
-                  {tr('确认删除')}
-                </button>
-              </>
             )}
             {layer === 'gallery' && (
               <>
@@ -1393,10 +1853,14 @@ export function Workshop({ incoming, deliver }: Inbox) {
             )}
             {layer === 'guide' && (
               <article>
+                <button className="primary" aria-haspopup="dialog" onClick={showParts}>
+                  <Icon id="book" />
+                  {tr('认识部件')}
+                </button>
                 <h3>{tr('01　从一根旋臂开始')}</h3>
                 <p>
                   {tr(
-                    '新建后点一下画布确定轴心，再点一次设曲柄长度。再选电机，点曲柄末端串联第二根旋臂。选画笔，点在杆上。按空格播放，点扬声器听合奏。',
+                    '点「新建」和「放入旋臂」。想画花，就「再接旋臂」，然后「末端装笔」。按播放看它转动。选「自己画」可以在空白处直接拖出旋臂。',
                   )}
                 </p>
                 <h3>{tr('02　约束和修改')}</h3>
@@ -1407,9 +1871,10 @@ export function Workshop({ incoming, deliver }: Inbox) {
                 </p>
                 <p>
                   {tr(
-                    '选择工具可拖动端点，按住 Shift 对齐 5 mm 网格。滚轮缩放，F 适应画面。右侧数值框可直接输入，回车提交。双杆若锁死，试试加长两杆。',
+                    '点「视图」调整缩放、网格和智能吸附。也可以用滚轮缩放，按 F 适应画布。选中部件后，可以在数值框里输入参数，回车提交。',
                   )}
                 </p>
+                <p>{tr('用「选择」拖动端点，按住 Shift 对齐 5 mm 网格。双杆若锁死，试试加长两杆。')}</p>
                 <h3>{tr('03　观察真实摆动')}</h3>
                 <p>
                   {tr(
@@ -1469,6 +1934,29 @@ export function Workshop({ incoming, deliver }: Inbox) {
           </div>
         </div>
       )}
+      {recovery &&
+        log.actions.at(-1) === recovery.action &&
+        !layer &&
+        !library.visible &&
+        !notice &&
+        tool === 'pick' &&
+        !preview && (
+          <div className="wk-undo-delete" role="status">
+            <span>
+              {tr('已删除')}{' '}
+              {recovery.gone.length === 1
+                ? tr(names[recovery.gone[0].kind]) + ' ' + recovery.gone[0].id
+                : recovery.gone.length + ' ' + tr('个部件')}
+            </span>
+            <button onClick={() => undo()}>
+              <Icon id="undo" />
+              {tr('撤销')}
+            </button>
+            <button onClick={() => recover(undefined)} title={tr('关闭')}>
+              <Icon id="close" />
+            </button>
+          </div>
+        )}
       {notice && (
         <div className="toast" role="status">
           {notice}

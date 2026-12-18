@@ -33,15 +33,15 @@ export const tools: Record<Tool, string> = {
 };
 export const hint: Record<Tool, string[]> = {
   pick: ['拖动轴或笔尖调整位置，拖空白处平移'],
-  fixed: ['在画布上点一下，放置固定轴'],
-  motor: ['点击一根轴，或在空白处新建轴心', '点击曲柄末端，设置臂长和方向'],
-  gear: ['点击已有电机或齿轮的输出轴', '点击希望安装从动轮的方向，轮距自动匹配'],
-  joint: ['点击第一根轴', '点击第二根轴', '点击两杆的铰接点。两杆需能全程合拢'],
-  rail: ['点击一根轴作为驱动端', '点击滑块位置，生成水平导轨，角度可调'],
-  pendulum: ['点击悬挂轴，或在空白处新建支点', '点击摆锤的释放位置，偏离正下方即可摆动'],
-  spring: ['点击支点，或在空白处新建轴心', '点击滑块的释放位置，自动沿此方向伸缩'],
-  socket: ['点击一根杆，在杆上安装新轴'],
-  pen: ['点击杆或它的端点，安装一支画笔'],
+  fixed: ['点一下，放置固定轴'],
+  motor: ['拖出旋臂，或点一下定轴心', '点一下，定旋臂的长度和方向'],
+  gear: ['选亮起的电机或齿轮末端', '点一下，定齿轮的安装方向'],
+  joint: ['选第一根轴', '选另一根亮起的轴', '点一下，两根杆在这里相接'],
+  rail: ['选一根轴带动滑块', '点一下，放置水平滑块'],
+  pendulum: ['拖出摆杆，或点一下定支点', '点偏离正下方的位置放摆球'],
+  spring: ['拖出弹簧，或点一下定支点', '点一下，定弹簧的长度和方向'],
+  socket: ['点亮起的杆，在这里加轴'],
+  pen: ['点亮起的杆，笔尖会跟着它画'],
 };
 export const round = (x: number) => Math.round(x * 1000) / 1000;
 export const norm = (a: number) => (((a % 360) + 540) % 360) - 180;
@@ -98,16 +98,31 @@ export function partial(s: Scene, t: number) {
     return {} as State;
   }
 }
-export function near(s: Scene, state: State, p: XY, r: number, tool: Tool) {
-  const hits = partsOf(s).filter((n) =>
-    n.kind === 'pen'
-      ? state[n.on] && tool === 'pick'
-      : state[n.id] && (tool !== 'gear' || n.kind === 'motor' || n.kind === 'gear'),
+export function near(
+  s: Scene,
+  state: State,
+  p: XY,
+  r: number,
+  tool: Tool,
+  preferred = '',
+  exclude: string[] = [],
+) {
+  const hits = partsOf(s).filter(
+    (n) =>
+      !exclude.includes(n.id) &&
+      (n.kind === 'pen'
+        ? state[n.on] && tool === 'pick'
+        : state[n.id] && (tool !== 'gear' || n.kind === 'motor' || n.kind === 'gear')),
   );
   return hits
     .map((n) => ({ n, d: dist(position(state, n), p) }))
     .filter((h) => h.d < r)
-    .sort((a, b) => a.d - b.d || Number(b.n.kind === 'pen') - Number(a.n.kind === 'pen'))[0]?.n;
+    .sort(
+      (a, b) =>
+        (Math.abs(a.d - b.d) > 1e-8 ? a.d - b.d : 0) ||
+        Number(b.n.id === preferred) - Number(a.n.id === preferred) ||
+        Number(b.n.kind === 'pen') - Number(a.n.kind === 'pen'),
+    )[0]?.n;
 }
 export function bar(s: Scene, state: State, p: XY, r: number) {
   const all: { on: string; arm: number; d: number; u: number }[] = [];
@@ -185,6 +200,7 @@ export function buildPart(
   p: XY,
   t: number,
   r: number,
+  mount?: Pick<ReturnType<typeof bar>, 'on' | 'arm' | 'u'>,
 ) {
   const id = fresh(s),
     tip = state[ids[0]]?.tip;
@@ -194,7 +210,7 @@ export function buildPart(
       return make({ id, kind: 'fixed', x: p.x, y: p.y });
     case 'pen':
     case 'socket': {
-      const hit = bar(s, state, p, r);
+      const hit = mount ?? bar(s, state, p, r);
       if (!hit) throw Error('在杆身或末端点一下才能安装。');
       const u = round(hit.u);
       return make(
@@ -534,7 +550,8 @@ export function live(
   view: View,
   selected: string | readonly string[],
   ids: string[],
-  cursor?: XY,
+  placing = false,
+  label?: string,
 ) {
   const { c, w, h } = resize(canvas);
   if (mode === 'seal') return;
@@ -635,7 +652,7 @@ export function live(
         p.kind === 'fixed' ? 11 : 7,
         p.kind !== 'pendulum' && p.kind !== 'spring' && (chosen(p.id) || ids.includes(p.id)),
       );
-      if (mode === 'parts' || ids.length) {
+      if (mode === 'parts' && !placing) {
         c.font = 'bold 12px Consolas';
         c.fillStyle = '#091924d9';
         c.fillRect(b.x + 10, b.y - 27, c.measureText(p.id).width + 7, 17);
@@ -677,16 +694,40 @@ export function live(
     circle(c, b, 3.2, '#fff9e5');
     c.restore();
     if (mech && chosen(p.id)) circle(c, b, 13, null, col, 1.5);
-    if (mode === 'parts') {
+    if (mode === 'parts' && !placing) {
       c.font = 'bold 12px Consolas';
       c.fillStyle = col;
       c.fillText(p.id, b.x + 12, b.y + 18);
     }
   }
-  if (cursor) {
-    c.setLineDash([5, 4]);
-    for (const id of ids) if (state[id]) line(c, to(state[id].tip), to(cursor), '#f4c777', 1.6);
-    c.setLineDash([]);
-    circle(c, to(cursor), 7, null, '#f3b965', 2);
+  if (label && mode === 'both') {
+    const n = partsOf(s).find((n) => chosen(n.id));
+    if (!n || !state[n.kind === 'pen' ? n.on : n.id]) return;
+    const b = to(position(state, n));
+    if (b.x < 0 || b.y < 0 || b.x > w || b.y > h) return;
+    c.save();
+    c.font = '600 12px "Segoe UI","Microsoft YaHei",sans-serif';
+    const size = Math.min(w - 4, c.measureText(label).width + 18);
+    const side = b.x + size + 32 < w ? 1 : -1;
+    const x = Math.max(2, Math.min(w - size - 2, b.x + (side === 1 ? 26 : -26 - size)));
+    const y = b.y < 54 ? b.y + 21 : b.y - 47;
+    const col = light ? '#123f3b' : '#ffce83';
+    line(
+      c,
+      { x: b.x + side * 10, y: b.y + (b.y < 54 ? 10 : -10) },
+      { x: side > 0 ? x : x + size, y: y + 13 },
+      col,
+      1.4,
+    );
+    c.beginPath();
+    c.roundRect(x, y, size, 26, 7);
+    c.fillStyle = light ? '#fffcf3' : '#0e2631';
+    c.fill();
+    c.lineWidth = 1;
+    c.strokeStyle = col;
+    c.stroke();
+    c.fillStyle = col;
+    c.fillText(label, x + 9, y + 17, Math.max(1, size - 18));
+    c.restore();
   }
 }

@@ -2,7 +2,8 @@
   color: var(--pine);
   font-weight: 600;
 }
-.ks-sound[data-audio-state='waiting'] {
+.ks-sound[data-audio-state='waiting'],
+.ks-sound[data-audio-state='unavailable'] {
   color: #ffd592;
 }
 :lang(en) .rn-title h1 {
@@ -32,6 +33,11 @@ html[lang='en'] .rn-overline > span {
 }
 html[lang='en'] .ks-doc .gallery svg:last-child {
   display: none;
+}
+@media (max-width: 1620px) {
+  html[lang='en'] .ks-work .ks-guide {
+    display: none;
+  }
 }
 @media (min-width: 801px) and (max-width: 1200px) {
   .ks-work .ks-local svg,
@@ -178,7 +184,7 @@ html[lang='en'] .ks-doc .gallery svg:last-child {
   .ks-brand small {
     display: none;
   }
-  .ks-local .rn-abx svg {
+  .ks-local .rn-challenges svg {
     display: none;
   }
   html[lang='en'] .ks-actions .ks-files button.primary {

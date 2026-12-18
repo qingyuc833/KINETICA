@@ -1,14 +1,19 @@
 {
   "name": "kinetica",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "private": true,
   "license": "MIT",
   "description": "Explore pendulums, build drawing machines and hear their motion in the browser.",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && node tools/build.cjs",
-    "test": "node tools/physics-v08.cjs && node tools/sound-v08.cjs && node tools/resonance.cjs && node tools/dynamics-v07.cjs && node tools/science-v07.cjs && node tools/intervention-v06.cjs",
-    "ui": "node tools/browser-v08.cjs && node tools/browser-v07.cjs && node tools/growth-v07.cjs && node tools/library-v07.cjs && node tools/integration.cjs && node tools/public.cjs",
+    "check": "pnpm run build && pnpm test && pnpm run test:p0 && pnpm run ui",
+    "test": "node tools/physics-v08.cjs && node tools/sound-v08.cjs && node tools/resonance.cjs && node tools/dynamics-v07.cjs && node tools/science-v07.cjs && node tools/intervention-v06.cjs && node research/test.cjs",
+    "test:research": "node tools/build.cjs --core && node research/test.cjs",
+    "ui": "pnpm run ui:core && pnpm run ui:workshop && pnpm run ui:experiments",
+    "ui:core": "node tools/browser-v08.cjs && node tools/browser-v07.cjs && node tools/integration.cjs && node tools/public.cjs && node tools/browser-sound.cjs",
+    "ui:workshop": "node tools/growth-v07.cjs && node tools/library-v07.cjs && node tools/browser-editing.cjs && node tools/browser-parts.cjs",
+    "ui:experiments": "node tools/browser-challenge.cjs && node tools/browser-research.cjs && node tools/browser-first-steps.cjs",
     "preview": "node tools/preview.cjs",
     "format": "prettier --write src tools cli.cjs workshop-cli.cjs",
     "test:p0": "node tools/motion-test.cjs && node tools/audio-test.cjs && node tools/regression.cjs && node tools/cli-test.cjs && node tools/inverse-test.cjs"

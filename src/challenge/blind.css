@@ -12,7 +12,7 @@
   letter-spacing: 0.8px;
   font: 13px var(--mono);
 }
-.rn-blind .rn-line button {
+.rn-blind .rn-line button:last-child {
   margin-right: -7px;
 }
 .rn-blind h2 {
@@ -49,6 +49,17 @@
 }
 .abx-deck strong {
   font: 23px var(--mono);
+}
+.abx-deck .abx-series {
+  grid-column: 1/-1;
+  padding: 8px 12px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+  color: var(--mint);
+  border-color: #4e8d84;
+  background: #153c42;
 }
 .abx-deck i,
 .abx-deck i svg {

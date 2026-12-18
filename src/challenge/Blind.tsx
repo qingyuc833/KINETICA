@@ -2,9 +2,9 @@ import { useText } from '../language';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '../icons';
 import type { PCM } from '../music';
-import type { Rig } from './physics';
-import { start, trial } from './session';
-import { render } from './sound';
+import type { Rig } from '../resonance/physics';
+import { start, trial } from '../resonance/session';
+import { render } from '../resonance/sound';
 
 const refs = ['A', 'B'] as const,
   names = ['A', 'B', 'X'] as const;
@@ -51,6 +51,7 @@ function clip(pcm: PCM, from: number) {
       power += y[i] * y[i];
     }
   }
+  if (!(power > 0)) throw Error('Silent reference clip');
   const gain = 0.085 / Math.sqrt(power / (2 * n));
   for (const ch of [0, 1]) {
     const y = out.getChannelData(ch);
@@ -93,7 +94,7 @@ function download(rows: RecordRow[]) {
 }
 
 type Playing = { key: Key; source: AudioBufferSourceNode; volume: GainNode; at: number; raf: number };
-export function Blind({ close }: { close: () => void }) {
+export function Blind({ close, back }: { close: () => void; back: () => void }) {
   const tr = useText();
 
   const modal = useRef<HTMLDialogElement>(null),
@@ -107,6 +108,7 @@ export function Blind({ close }: { close: () => void }) {
   const [answers, save] = useState<RecordRow[]>([]);
   const [heard, mark] = useState<Key[]>([]);
   const [live, show] = useState<Key>();
+  const [series, chain] = useState(false);
   const [choice, pick] = useState<Answer>();
   const [error, fail] = useState('');
   const q = rounds[answers.length];
@@ -131,6 +133,7 @@ export function Blind({ close }: { close: () => void }) {
     }
     progress.current?.style.setProperty('--progress', '0%');
     show(undefined);
+    chain(false);
   }
   useLayoutEffect(() => {
     const el = modal.current!;
@@ -153,10 +156,11 @@ export function Blind({ close }: { close: () => void }) {
     return () => clearTimeout(task);
   }, []);
 
-  async function play(key: Key) {
+  async function play(key: Key, sequence = false) {
     if (!bank || !q) return;
     stop();
-    if (key === live) return;
+    if (key === live && !sequence) return;
+    chain(sequence);
     const token = generation.current;
     try {
       const audio = (ctx.current ??= new AudioContext());
@@ -167,7 +171,7 @@ export function Blind({ close }: { close: () => void }) {
       const ref = key === 'X' ? q.correct : key;
       node.buffer = bank.get(q.from)![ref === q.original ? 0 : 1];
       node.connect(volume).connect(audio.destination);
-      const at = audio.currentTime + 0.012;
+      const at = audio.currentTime + (sequence && key !== 'A' ? 0.26 : 0.012);
       const source: Playing = { key, source: node, volume, at, raf: 0 };
       let counted = false;
       const update = () => {
@@ -190,7 +194,8 @@ export function Blind({ close }: { close: () => void }) {
       node.onended = () => {
         if (playing.current === source) {
           update();
-          stop();
+          if (sequence && key !== 'X') void play(key === 'A' ? 'B' : 'X', true);
+          else stop();
         }
       };
       node.start(at);
@@ -200,7 +205,10 @@ export function Blind({ close }: { close: () => void }) {
       show(key);
       tick();
     } catch {
-      if (generation.current === token) fail(tr('未能播放，请检查浏览器的声音权限。'));
+      if (generation.current === token) {
+        stop();
+        fail(tr('未能播放，请检查浏览器的声音权限。'));
+      }
     }
   }
   function next() {
@@ -227,6 +235,10 @@ export function Blind({ close }: { close: () => void }) {
     >
       <div>
         <div className="rn-line">
+          <button className="ch-back" onClick={back}>
+            <Icon id="arrow" />
+            {tr('小挑战')}
+          </button>
           <small>ABX　/　{q ? '0' + (answers.length + 1) + tr('　共 4 题') : tr('04　已完成')}</small>
           <button aria-label={tr('关闭盲听')} onClick={close}>
             <Icon id="close" />
@@ -237,8 +249,17 @@ export function Blind({ close }: { close: () => void }) {
         </h2>
         {q ? (
           <>
-            <p>{tr('先听 A 和 B，再与 X 比较。每段 3 秒，可以反复听。建议戴耳机，从低音量开始。')}</p>
+            <p>{tr('听 A、B 的节奏和左右声道，再听 X 像哪一段。每段 3 秒，建议从低音量开始。')}</p>
             <div className="abx-deck">
+              <button
+                className="abx-series"
+                aria-pressed={series}
+                disabled={!bank}
+                onClick={() => (series ? stop() : void play('A', true))}
+              >
+                <Icon id={series ? 'pause' : 'play'} />
+                {tr(series ? '停止连听' : '连听 A → B → X')}
+              </button>
               {names.map((key) => (
                 <button
                   key={key}

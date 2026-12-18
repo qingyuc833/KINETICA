@@ -191,6 +191,7 @@ async function run() {
     await title('撤销');
     await ready();
     assert.equal(await get('.rn-sub span').innerText(), '2.150 m');
+    await click('.rn-release summary');
     await get('input[aria-label="第一杆初角"]').press('ArrowLeft');
     await ready();
     assert.equal((await data()).params.a1, 119);
@@ -247,6 +248,7 @@ async function run() {
       if (w === 390) await snap('mobile');
     }
     ok('四种窗口宽度，横向无溢出');
+    await title('小挑战');
     await title('四题盲听');
     const blind = get('.rn-blind');
     await blind.waitFor();
